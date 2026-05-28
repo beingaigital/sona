@@ -1,0 +1,27 @@
+{
+  "spec": "v1",
+  "case_id": "event_analysis_regular_train_smoking_ban_20260527",
+  "source_task_id": "e8af21e5-c2f5-44d0-be0f-8f52fad64749",
+  "query": "分析近两个月关于普速列车是否应该禁烟的相关舆情，并结合人工参考资料优化成深度研判报告",
+  "captured_from": {
+    "sandbox_dir": "sandbox/e8af21e5-c2f5-44d0-be0f-8f52fad64749",
+    "report_html": "结果文件/report_20260527_110428_v6.html",
+    "base_report_html": "结果文件/report_20260527_110428.html",
+    "process_dir": "过程文件",
+    "manual_reference": "微博智搜人工摘要与高铁站台禁烟历史报告"
+  },
+  "captured_at": "2026-05-28",
+  "notes": [
+    "该案例用于沉淀交通控烟类深度研判报告：人工参考资料补强政策核实、争议焦点、执行难点与专家观点表达。",
+    "v6 报告曾出现图表脚本语法错误导致 ECharts 不渲染；最终版已回填 v1 可运行图表脚本，并通过本地 HTTP 浏览器验证。",
+    "保留 weibo_aisearch_reference.json 中的失败记录，作为 harness 对微博智搜无可用片段时必须 warning、不得伪装为外部验证成功的回归样例。"
+  ],
+  "verification": {
+    "syntax_check": "node --check extracted inline chart script passed",
+    "browser_check": "opened via local HTTP server; console had no errors; sentiment pie, timeline, keyword cloud and radar were visually confirmed",
+    "screenshots": [
+      "chart_check_sentiment_timeline.png",
+      "chart_check_wordcloud_radar.png"
+    ]
+  }
+}

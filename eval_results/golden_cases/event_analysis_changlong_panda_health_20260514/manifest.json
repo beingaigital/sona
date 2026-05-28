@@ -1,0 +1,20 @@
+{
+  "spec": "v1",
+  "case_id": "event_analysis_changlong_panda_health_20260514",
+  "source_task_id": "ff2ac86c-f878-4a80-bcfc-ad6499b00f99",
+  "query": "请分析广州长隆大熊猫“家和”“婷仔”健康状况的相关舆情",
+  "captured_from": {
+    "sandbox_dir": "sandbox/ff2ac86c-f878-4a80-bcfc-ad6499b00f99",
+    "source_report_html": "结果文件/report_20260514_175800.html",
+    "golden_report_html": "结果文件/广州长隆“家和”“婷仔”健康状况舆情分析报告.html",
+    "golden_report_json": "结果文件/report_20260514_234406.json",
+    "golden_report_meta": "结果文件/report_meta_20260514_234406.json",
+    "process_dir": "过程文件"
+  },
+  "captured_at": "2026-05-15",
+  "notes": [
+    "该案例用于回归：同名词污染导致的主题漂移、微博智搜缺失/未吸收、人机协同修订后的报告成稿质量。",
+    "原始运行的 runtime_harness_scorecard 为 warning，可作为采集偏航和微博智搜失败的负样本；report.html 为用户协同修订后的 golden 报告。",
+    "报告正文不得出现“补充专家研判”“根据用户补充”“过程文件”等后台过程痕迹。"
+  ]
+}

@@ -18,3 +18,9 @@
   - `report_meta.json`
   - `process_*.json`（挑选轻量过程文件，避免提交大 CSV）
 
+已沉淀案例：
+
+- `event_analysis_12306_14cars_20260426`：铁路服务/亲子购票争议。
+- `event_analysis_changlong_panda_health_20260514`：文旅动物健康舆情。
+- `event_analysis_disney_smoking_20260427`：公共场所控烟争议。
+- `event_analysis_regular_train_smoking_ban_20260527`：普速列车全面禁烟议题，包含人工参考资料改写、图表脚本修复与微博智搜失败 warning 基线。

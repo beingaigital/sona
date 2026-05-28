@@ -332,11 +332,33 @@ def _merge_candidate_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return list(merged.values())
 
 
+def _ensure_neo4j_ssl_cert_bundle() -> None:
+    """
+    Python 3.13+ 等环境下系统 CA 不全时，Neo4j ``neo4j+s`` 常报
+    ``Unable to retrieve routing information``（实为 TLS 校验失败）。
+    若未显式设置 ``SSL_CERT_FILE``，则回退到 ``certifi`` 证书包（可通过
+    ``SONA_NEO4J_USE_CERTIFI_CA=0`` 关闭）。
+    """
+    if os.environ.get("SONA_NEO4J_USE_CERTIFI_CA", "1").strip().lower() in ("0", "false", "no", "off"):
+        return
+    if os.environ.get("SSL_CERT_FILE") or os.environ.get("REQUESTS_CA_BUNDLE"):
+        return
+    try:
+        import certifi
+
+        ca = certifi.where()
+        if ca:
+            os.environ["SSL_CERT_FILE"] = ca
+    except Exception:
+        pass
+
+
 def _get_neo4j_driver(*, connection_timeout: Optional[float] = None):
     """获取 Neo4j 驱动。"""
     try:
         from neo4j import GraphDatabase
 
+        _ensure_neo4j_ssl_cert_bundle()
         uri, user, password, _database = _get_neo4j_settings()
         kwargs: Dict[str, Any] = {}
         if connection_timeout is not None:

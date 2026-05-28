@@ -80,7 +80,9 @@ logs/
 *.log.*
 
 # Eval artifacts
-eval_results/
+eval_results/*
+!eval_results/golden_cases/
+!eval_results/golden_cases/**
 
 # Sandbox - 任务产出（按任务 ID 隔离）
 sandbox/

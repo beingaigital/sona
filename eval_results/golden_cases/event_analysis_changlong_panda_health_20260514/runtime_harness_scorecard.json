@@ -1,0 +1,41 @@
+{
+  "task_id": "ff2ac86c-f878-4a80-bcfc-ad6499b00f99",
+  "query": "请分析广州长隆大熊猫“家和”“婷仔”健康状况的相关舆情",
+  "created_at": "2026-05-14 17:58:01.717880",
+  "status": "warning",
+  "checks": [
+    {
+      "name": "collect_plan_interaction_guard",
+      "status": "pass",
+      "reason": "reject_respected"
+    },
+    {
+      "name": "sentiment_quality_guard",
+      "status": "pass",
+      "reason": "distribution_or_fallback_ok"
+    },
+    {
+      "name": "reference_recall_quality",
+      "status": "pass",
+      "reason": "recall_has_relevant_hits"
+    },
+    {
+      "name": "topic_relevance_quality",
+      "status": "warning",
+      "reason": "topic_drift_user_overrode"
+    },
+    {
+      "name": "weibo_aisearch_health",
+      "status": "warning",
+      "reason": "weibo_aisearch_no_usable_snippets: 未提取到可用微博智搜片段"
+    }
+  ],
+  "event_count": 9,
+  "suggestions": [
+    "若交互拒绝被忽略，请检查 collect_plan 分支是否存在非交互默认放行。",
+    "若情感结果单边失真，优先启用/检查 CSV 情感列 fallback 与样本覆盖率。",
+    "若参考检索跑题，收紧 query 构造并提高词项重合过滤阈值。",
+    "若主题偏航，请提高 topic_relevance_guard 阈值并收紧 searchWords/queryTemplates（或开启事件核心词优先模式）。",
+    "若微博智搜无可用片段，报告中只能将其作为失败/缺失线索，不能写成已成功外部验证。"
+  ]
+}

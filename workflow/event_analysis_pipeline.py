@@ -12,6 +12,7 @@ import webbrowser
 import re
 import hashlib
 import csv
+from contextvars import copy_context
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -351,9 +352,10 @@ def _invoke_tool_to_json_with_timeout(
     """
     为单个工具调用增加超时保护，避免顺序执行场景下某一步无限阻塞。
     """
-    sec = max(10, min(int(timeout_sec or 120), 3600))
+    sec = max(10, min(int(timeout_sec or 120), 7200))
     pool = ThreadPoolExecutor(max_workers=1)
-    fut = pool.submit(_invoke_tool_to_json, tool_obj, payload)
+    ctx = copy_context()
+    fut = pool.submit(ctx.run, _invoke_tool_to_json, tool_obj, payload)
     try:
         return fut.result(timeout=sec)
     except FuturesTimeoutError:
@@ -1462,6 +1464,56 @@ def _safe_int(value: Any, default: int) -> int:
         return v
     except Exception:
         return default
+
+
+def _data_collect_platform_cap() -> int:
+    """
+    多平台采集时的单平台配额上限。
+
+    NetInsight 的平台分布有时会把绝大多数 return_count 分配给单一平台，
+    导致某个平台长时间翻页且终端没有中间产物。0 表示关闭上限。
+    """
+    raw = os.environ.get("SONA_DATA_COLLECT_PLATFORM_CAP", "1500")
+    cap = _safe_int(raw, 1500)
+    return max(0, min(cap, 10000))
+
+
+def _data_collect_platform_timeout_sec() -> int:
+    """单个平台 data_collect 调用的逻辑超时秒数。"""
+    raw = os.environ.get("SONA_DATA_COLLECT_PLATFORM_TIMEOUT_SEC", "900")
+    sec = _safe_int(raw, 900)
+    return max(60, min(sec, 7200))
+
+
+def _cap_search_matrix_total(search_matrix: Dict[str, int], cap: int) -> tuple[Dict[str, int], int]:
+    """按比例压缩 search_matrix 的总采集量，返回 (压缩后矩阵, 原总量)。"""
+    clean: Dict[str, int] = {}
+    for k, v in (search_matrix or {}).items():
+        try:
+            iv = int(v)
+        except Exception:
+            continue
+        if str(k).strip() and iv > 0:
+            clean[str(k)] = iv
+    original_total = sum(clean.values())
+    if cap <= 0 or original_total <= cap or not clean:
+        return clean, original_total
+
+    ratio = cap / float(original_total)
+    capped: Dict[str, int] = {}
+    for k, v in clean.items():
+        capped[k] = max(1, int(v * ratio))
+
+    # 修正取整误差，保证总量不超过 cap，同时尽量贴近 cap。
+    while sum(capped.values()) > cap and capped:
+        key = max(capped, key=capped.get)
+        if capped[key] <= 1:
+            break
+        capped[key] -= 1
+    while sum(capped.values()) < cap and capped:
+        key = max(clean, key=clean.get)
+        capped[key] += 1
+    return capped, original_total
 
 
 def _safe_float(value: Any, default: float) -> float:
@@ -3095,6 +3147,7 @@ def run_event_analysis_pipeline(
             platform_row_distribution = {}
             last_collect_error = ""
             time_range_base = str(suggested_collect_plan.get("time_range") or "")
+            data_collect_timeout_sec = _data_collect_platform_timeout_sec()
 
         def _run_data_collect_for_platform(
             platform: str,
@@ -3103,25 +3156,40 @@ def run_event_analysis_pipeline(
             query_for_retry: str,
         ) -> tuple[bool, str]:
             nonlocal last_collect_error
+            target_total = sum(int(v) for v in (search_matrix or {}).values() if isinstance(v, int) and v > 0)
+            estimated_pages = (target_total + 49) // 50 if target_total > 0 else 0
             if debug:
-                console.print(f"[dim]平台={platform} -> data_collect[/dim]")
+                console.print(
+                    f"[dim]平台={platform} -> data_collect target={target_total} "
+                    f"pages≈{estimated_pages} timeout={data_collect_timeout_sec}s[/dim]"
+                )
             _progress_advance()
             _progress_step(f"Step4: data_collect ({platform})")
 
-            collect_json, data_collect_elapsed = _invoke_tool_with_timing(
+            collect_started_at = time.time()
+            collect_json = _invoke_tool_to_json_with_timeout(
                 data_collect,
                 {
                     "searchMatrix": json.dumps(search_matrix, ensure_ascii=False),
                     "timeRange": time_range_used,
                     "platform": platform,
                 },
+                timeout_sec=data_collect_timeout_sec,
+                tool_name=f"data_collect({platform})",
             )
+            data_collect_elapsed = round(time.time() - collect_started_at, 3)
             _append_ndjson_log(
                 run_id="event_analysis_timing",
                 hypothesis_id="H17_step_timing_data_collect",
                 location="workflow/event_analysis_pipeline.py:after_data_collect",
                 message="data_collect 耗时",
-                data={"elapsed_sec": data_collect_elapsed, "platform": platform},
+                data={
+                    "elapsed_sec": data_collect_elapsed,
+                    "platform": platform,
+                    "target": target_total,
+                    "estimated_pages": estimated_pages,
+                    "timeout_sec": data_collect_timeout_sec,
+                },
             )
 
             collect_error = str(collect_json.get("error") or "").strip()
@@ -3136,20 +3204,22 @@ def run_event_analysis_pipeline(
                 if resolved_collect_path and Path(resolved_collect_path).exists()
                 else 0
             )
-            if collect_error or not resolved_collect_path or collected_rows <= 0:
+            if (collect_error or not resolved_collect_path or collected_rows <= 0) and "超时" not in collect_error:
                 try:
                     retry_days = max(10, _infer_default_time_range_days(user_query) + 7)
                     retry_time_range = _build_default_time_range(retry_days)
                     retry_threshold = max(max(search_matrix.values()) if search_matrix else 0, 1200)
                     for multiplier in (1, 2):
                         retry_matrix = {query_for_retry: retry_threshold * multiplier}
-                        retry_json, _retry_elapsed = _invoke_tool_with_timing(
+                        retry_json = _invoke_tool_to_json_with_timeout(
                             data_collect,
                             {
                                 "searchMatrix": json.dumps(retry_matrix, ensure_ascii=False),
                                 "timeRange": retry_time_range,
                                 "platform": platform,
                             },
+                            timeout_sec=data_collect_timeout_sec,
+                            tool_name=f"data_collect_retry({platform})",
                         )
                         retry_err = str(retry_json.get("error") or "").strip()
                         retry_raw = str(retry_json.get("save_path") or "")
@@ -3256,6 +3326,26 @@ def run_event_analysis_pipeline(
                 time_range_used = str(matrix_json.get("time_range") or time_range_base)
                 if not sm:
                     sm = {qs: cap}
+                platform_cap = _data_collect_platform_cap()
+                sm, original_total = _cap_search_matrix_total(sm, platform_cap)
+                if platform_cap > 0 and original_total > platform_cap:
+                    _append_ndjson_log(
+                        run_id="event_analysis_collect_guard",
+                        hypothesis_id="H47_platform_collect_cap",
+                        location="workflow/event_analysis_pipeline.py:platform_collect_cap",
+                        message="多平台采集单平台配额过高，已按上限压缩",
+                        data={
+                            "platform": platform,
+                            "original_target": original_total,
+                            "capped_target": sum(sm.values()),
+                            "platform_cap": platform_cap,
+                        },
+                    )
+                    if debug:
+                        console.print(
+                            f"[yellow]⚠️ {platform} 分配 {original_total} 条，已按 "
+                            f"SONA_DATA_COLLECT_PLATFORM_CAP={platform_cap} 压缩。[/yellow]"
+                        )
                 _run_data_collect_for_platform(platform, sm, time_range_used, qs)
         else:
             platform = selected_platforms[0]

@@ -127,6 +127,47 @@ def test_count_channels_from_csv_platform_column(tmp_path: Path) -> None:
     assert counts.get("小红书") == 1
 
 
+def test_cap_search_matrix_total_preserves_keywords_under_cap() -> None:
+    from workflow import event_analysis_pipeline as p
+
+    capped, original_total = p._cap_search_matrix_total({"视频": 8926}, 1500)
+
+    assert original_total == 8926
+    assert capped == {"视频": 1500}
+
+
+def test_cap_search_matrix_total_can_be_disabled() -> None:
+    from workflow import event_analysis_pipeline as p
+
+    capped, original_total = p._cap_search_matrix_total({"微博": 100, "视频": 8926}, 0)
+
+    assert original_total == 9026
+    assert capped == {"微博": 100, "视频": 8926}
+
+
+def test_timeout_tool_invocation_preserves_task_context() -> None:
+    from workflow import event_analysis_pipeline as p
+    from utils.task_context import get_task_id, set_task_id
+
+    class DummyTool:
+        def invoke(self, payload):
+            return json.dumps({"task_id": get_task_id(), "payload": payload}, ensure_ascii=False)
+
+    set_task_id("ctx-test-001")
+    try:
+        result = p._invoke_tool_to_json_with_timeout(
+            DummyTool(),
+            {"hello": "world"},
+            timeout_sec=30,
+            tool_name="dummy",
+        )
+    finally:
+        set_task_id(None)
+
+    assert result["task_id"] == "ctx-test-001"
+    assert result["payload"] == {"hello": "world"}
+
+
 def test_timeline_event_relevance_filters_unrelated_rows() -> None:
     # Keep this test pure (no model calls): validate the relevance pre-filter
     import importlib
@@ -170,6 +211,64 @@ def test_golden_case_12306_report_harness_passed() -> None:
     assert meta.get("has_recommendations") is True
     frameworks = meta.get("theory_frameworks") if isinstance(meta.get("theory_frameworks"), list) else []
     assert "议程设置" in frameworks
+
+
+def test_golden_case_regular_train_smoking_report_charts_and_footer() -> None:
+    case_dir = (
+        Path(__file__).resolve().parents[2]
+        / "eval_results"
+        / "golden_cases"
+        / "event_analysis_regular_train_smoking_ban_20260527"
+    )
+    report_html_path = case_dir / "report.html"
+    report_meta_path = case_dir / "report_meta.json"
+    scorecard_path = case_dir / "runtime_harness_scorecard.json"
+    weibo_ref_path = case_dir / "weibo_aisearch_reference.json"
+
+    assert report_html_path.exists()
+    assert report_meta_path.exists()
+    assert scorecard_path.exists()
+    assert weibo_ref_path.exists()
+
+    html = report_html_path.read_text(encoding="utf-8")
+    for chart_id in [
+        "sentimentChart",
+        "channelChart",
+        "volumeChart",
+        "regionChart",
+        "authorChart",
+        "radarChart",
+        "lifecycleChart",
+        "keywordCloud",
+    ]:
+        assert f'id="{chart_id}"' in html
+
+    assert "const REPORT_DATA" in html
+    assert "function initAll()" in html
+    assert "document.addEventListener('DOMContentLoaded', initAll)" in html
+    assert "timelineMarkPoints" in html
+    assert "toolbox: baseToolbox()" in html
+    assert "series: [{ type: 'radar', data: [{ name: '五维评估'" not in html
+    assert "SONA舆情｜基于知识图谱与大模型的舆情洞见" in html
+    assert "北京交通大学智能传播与数字治理创新研究中心" in html
+
+    meta = json.loads(report_meta_path.read_text(encoding="utf-8"))
+    assert meta.get("has_summary") is True
+    assert meta.get("has_timeline") is True
+    assert meta.get("has_recommendations") is True
+    assert meta.get("has_theory_analysis") is True
+    assert meta.get("has_analogous_cases") is True
+
+    weibo_ref = json.loads(weibo_ref_path.read_text(encoding="utf-8"))
+    assert int(weibo_ref.get("count") or 0) == 0
+    assert weibo_ref.get("error")
+
+    scorecard = json.loads(scorecard_path.read_text(encoding="utf-8"))
+    checks = scorecard.get("checks") if isinstance(scorecard.get("checks"), list) else []
+    assert any(
+        c.get("name") == "weibo_aisearch_health" and c.get("status") == "warning"
+        for c in checks
+    )
 
 
 def test_golden_case_disney_channel_mapping_and_volume_series() -> None:

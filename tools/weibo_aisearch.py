@@ -307,17 +307,117 @@ def _structure_enabled() -> bool:
     return v in ("1", "true", "yes", "y", "on")
 
 
+def _extract_follow_urls_from_shell_html(html: str) -> list[str]:
+    """
+    微博智搜偶发返回极短「壳页」：仅含 meta refresh 或 ``location.replace``，正文在跳转目标 URL。
+    解析这些 URL（已 html.unescape），供二次请求或 Playwright 跟进。
+    """
+    raw = html or ""
+    found: list[str] = []
+
+    def _push(u: str) -> None:
+        u = html.unescape((u or "").strip().strip("'\" "))
+        if u.startswith("//"):
+            u = "https:" + u
+        if u.startswith("http://") or u.startswith("https://"):
+            if u not in found:
+                found.append(u)
+
+    # 直接抓取 aisearch 完整 URL（避免 meta content 内 & 被错误截断）
+    for m in re.finditer(r"https://s\.weibo\.com/aisearch[^\s\"'<>]+", raw):
+        _push(m.group(0))
+    for m in re.finditer(r"location\.replace\s*\(\s*['\"]([^'\"]+)['\"]\s*\)", raw, flags=re.IGNORECASE):
+        _push(m.group(1))
+    return found
+
+
+def _aisearch_shell_page(html: str) -> bool:
+    """是否为极短跳转壳页（无正文可抽）。"""
+    s = html or ""
+    if len(s) >= 8000:
+        return False
+    if "retcode=6102" in s:
+        return True
+    if "http-equiv" in s.lower() and "refresh" in s.lower():
+        return True
+    if "location.replace" in s and "s.weibo.com/aisearch" in s:
+        return True
+    return len(s) < 3500 and "class=\"txt\"" not in s and "class='txt'" not in s and "class=txt" not in s.lower()
+
+
+def _fetch_aisearch_html_resolved(
+    url: str,
+    *,
+    headers: dict[str, str],
+    jar_cookies: dict[str, str] | None,
+    timeout_sec: int,
+    max_follow: int = 4,
+) -> tuple[str, list[str]]:
+    """
+    抓取智搜页 HTML；若为壳页则按 meta / JS 跳转链追加请求，返回最长的一份 HTML 与访问过的 URL 列表。
+    """
+    visited: list[str] = []
+    best = ""
+    frontier = [url]
+    seen_url: set[str] = set()
+    hops = 0
+    while frontier and hops < max_follow:
+        cur = frontier.pop(0)
+        if cur in seen_url:
+            continue
+        seen_url.add(cur)
+        visited.append(cur)
+        hops += 1
+        h = dict(headers)
+        h.setdefault("Referer", "https://weibo.com/")
+        if len(visited) > 1:
+            h["Referer"] = visited[-2]
+        try:
+            resp = requests.get(cur, headers=h, cookies=jar_cookies, timeout=timeout_sec, allow_redirects=True)
+            body = resp.text or ""
+        except Exception:
+            body = ""
+        if len(body) > len(best):
+            best = body
+        if _extract_snippets_from_html(body, 30):
+            best = body
+            break
+        if _aisearch_shell_page(body):
+            for nxt in _extract_follow_urls_from_shell_html(body):
+                if nxt not in seen_url:
+                    frontier.append(nxt)
+    return best, visited
+
+
 def _extract_snippets_from_html(text: str, limit: int) -> list[dict[str, str]]:
-    blocks = re.findall(r"<p[^>]*class=\"txt\"[^>]*>([\s\S]*?)</p>", text, flags=re.IGNORECASE)
-    if not blocks:
-        blocks = re.findall(r"<a[^>]*href=\"//weibo\\.com/[^\"#]+\"[^>]*>([\s\S]*?)</a>", text, flags=re.IGNORECASE)
+    """
+    抽取智搜可见文案。新版页面大量使用 ``summarize_text_content``（AI 摘要），
+    旧版为 ``p.txt`` 与微博正文链接；合并抽取以兼容两种 DOM。
+    """
+    raw_blocks: list[str] = []
+
+    for m in re.finditer(
+        r'class=["\']summarize_text_content["\'][^>]*>([\s\S]*?)</div\s*>',
+        text,
+        flags=re.IGNORECASE,
+    ):
+        raw_blocks.append(m.group(1))
+
+    raw_blocks.extend(
+        re.findall(r"<p[^>]*class=[\"']txt[\"'][^>]*>([\s\S]*?)</p>", text, flags=re.IGNORECASE)
+    )
+    raw_blocks.extend(
+        re.findall(r"<a[^>]*href=\"//weibo\\.com/[^\"#]+\"[^>]*>([\s\S]*?)</a>", text, flags=re.IGNORECASE)
+    )
 
     results: list[dict[str, str]] = []
     seen: set[str] = set()
-    for b in blocks:
+    for b in raw_blocks:
         s = re.sub(r"<[^>]+>", " ", b)
         s = html.unescape(re.sub(r"\s+", " ", s)).strip()
         if len(s) < 12:
+            continue
+        if "换个问题试试" in s or "暂时还没有好的分析思路" in s:
             continue
         key = s[:80]
         if key in seen:
@@ -364,13 +464,39 @@ def _fetch_with_playwright(
                     cookie_list.append({"name": k, "value": v, "domain": "s.weibo.com", "path": "/"})
                 context.add_cookies(cookie_list)
             page = context.new_page()
-            page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
-            page.wait_for_timeout(2500)
+            page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms, referer="https://weibo.com/")
             try:
-                page.wait_for_load_state("networkidle", timeout=min(10000, timeout_ms))
+                page.wait_for_load_state("networkidle", timeout=min(25000, timeout_ms))
             except Exception:
                 pass
-            return page.content() or ""
+            try:
+                extra_ms = max(2000, min(int(os.environ.get("SONA_WEIBO_AISEARCH_PW_EXTRA_MS", "7500")), 25000))
+            except Exception:
+                extra_ms = 7500
+            page.wait_for_timeout(extra_ms)
+            html_out = page.content() or ""
+            if _aisearch_shell_page(html_out):
+                for nxt in _extract_follow_urls_from_shell_html(html_out)[:5]:
+                    try:
+                        page.goto(nxt, wait_until="domcontentloaded", timeout=timeout_ms, referer=url)
+                        try:
+                            page.wait_for_load_state("networkidle", timeout=min(25000, timeout_ms))
+                        except Exception:
+                            pass
+                        page.wait_for_timeout(extra_ms)
+                        html_out = page.content() or ""
+                        if _extract_snippets_from_html(html_out, 4):
+                            break
+                        if (not _aisearch_shell_page(html_out)) and len(html_out) > 12000:
+                            break
+                    except Exception:
+                        continue
+            try:
+                page.wait_for_load_state("networkidle", timeout=min(12000, timeout_ms))
+            except Exception:
+                pass
+            page.wait_for_timeout(min(2000, extra_ms))
+            return page.content() or html_out
         finally:
             browser.close()
 
@@ -402,9 +528,13 @@ def weibo_aisearch(query: str, limit: int = 12) -> str:
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         ),
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
         "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+        "Upgrade-Insecure-Requests": "1",
     }
     cookie_header = str(os.environ.get("SONA_WEIBO_COOKIE", "") or "").strip()
     cookie_path = str(os.environ.get("SONA_WEIBO_COOKIE_PATH", "") or "").strip()
@@ -417,8 +547,17 @@ def weibo_aisearch(query: str, limit: int = 12) -> str:
         headers["Cookie"] = "; ".join([f"{k}={v}" for k, v in cookies.items()])
 
     try:
-        resp = requests.get(url, headers=headers, cookies=(cookies or None), timeout=timeout_sec)
-        text = resp.text or ""
+        try:
+            follow_max = max(1, min(int(os.environ.get("SONA_WEIBO_AISEARCH_FOLLOW_MAX", "6")), 12))
+        except Exception:
+            follow_max = 6
+        text, _visited = _fetch_aisearch_html_resolved(
+            url,
+            headers=headers,
+            jar_cookies=cookies,
+            timeout_sec=timeout_sec,
+            max_follow=follow_max,
+        )
     except Exception as e:
         return json.dumps(
             {
@@ -445,11 +584,19 @@ def weibo_aisearch(query: str, limit: int = 12) -> str:
         "on",
     )
 
+    try:
+        pw_timeout_sec = max(
+            timeout_sec,
+            int(os.environ.get("SONA_WEIBO_AISEARCH_PLAYWRIGHT_TIMEOUT_SEC", "55")),
+        )
+    except Exception:
+        pw_timeout_sec = max(timeout_sec, 55)
+
     if need_fallback and enable_fallback:
         try:
             pw_html = _fetch_with_playwright(
                 url,
-                timeout_sec=timeout_sec,
+                timeout_sec=pw_timeout_sec,
                 cookies=cookies,
                 storage_state_path=cookie_path,
             )
