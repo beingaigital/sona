@@ -1,0 +1,15 @@
+{
+  "version": "v1-revised-weibo-aisearch",
+  "generated_at": "2026-06-13T13:04:42.340036",
+  "source_report_html": "sandbox/3fd25ded-c70d-43b2-9a62-976a22d80482/结果文件/report_revised_20260613_130323.html",
+  "output_html": "sandbox/3fd25ded-c70d-43b2-9a62-976a22d80482/结果文件/report_revised_weibo_aisearch_20260613_130442.html",
+  "user_supplied_weibo_aisearch_note": "sandbox/3fd25ded-c70d-43b2-9a62-976a22d80482/过程文件/weibo_aisearch_user_supplied_20260613_130442.json",
+  "current_stage": "衰退期",
+  "did_not_overwrite_original": true,
+  "revision_points": [
+    "纳入用户提供的微博智搜摘要",
+    "补充事实链、成本供应解释、平台受限、高校删推、消费者维权风险",
+    "坚持不使用知识库文件名式引用",
+    "按主体细化处置建议"
+  ]
+}

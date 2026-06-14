@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>广州长隆“家和”“婷仔”健康状况舆情分析报告 | 舆情智库深度研判</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <style>
+        :root {
+            --primary: #5d8aa8;         /* 莫兰迪蓝 */
+            --primary-strong: #4a6fa5;
+            --accent: #4ea5ff;          /* 强调蓝 */
+            --bg-grad-start: #f8fafc;
+            --bg-grad-end: #f1f5f9;
+            --card-bg: #ffffff;
+            --analysis-bg: rgba(78, 165, 255, 0.05);
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(180deg, var(--bg-grad-start) 0%, var(--bg-grad-end) 100%);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding-bottom: 60px;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 30px; }
+
+        /* --- Header Section --- */
+        header {
+            position: relative;
+            background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+            color: white;
+            padding: 45px 0 60px;
+            margin-bottom: 30px;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 10px 30px rgba(74, 111, 165, 0.2);
+        }
+        .report-export-toolbar {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 5;
+        }
+        .report-export-button {
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.18);
+            color: #fff;
+            cursor: pointer;
+            font-size: 17px;
+            line-height: 1;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 20px rgba(31, 41, 55, 0.12);
+            transition: transform .18s ease, background .18s ease, border-color .18s ease;
+        }
+        .report-export-button:hover { background: rgba(255, 255, 255, 0.28); border-color: rgba(255, 255, 255, 0.58); transform: translateY(-1px); }
+        .report-export-button:disabled { opacity: .68; cursor: wait; transform: none; }
+        .report-export-status {
+            max-width: 160px;
+            color: rgba(255, 255, 255, .92);
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            transform: translateY(-2px);
+            transition: opacity .18s ease, transform .18s ease;
+        }
+        .report-export-status.show { opacity: 1; transform: translateY(0); }
+        body.report-exporting .report-export-toolbar { visibility: hidden; }
+        .header-content { text-align: center; }
+        .event-title { font-size: 2.6rem; font-weight: 800; margin-bottom: 10px; }
+        .event-subtitle { font-size: 1.25rem; opacity: 0.9; max-width: 1000px; margin: 0 auto; }
+        .badge-group { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
+        .badge { background: rgba(255, 255, 255, 0.2); padding: 5px 15px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; }
+
+        /* --- KPI Grid --- */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: -45px; margin-bottom: 40px; }
+        .kpi-card { background: var(--card-bg); padding: 25px; border-radius: 12px; box-shadow: 0 6px 16px rgba(0,0,0,0.05); }
+        .kpi-label { font-size: 0.9rem; color: var(--text-muted); }
+        .kpi-value { font-size: 2rem; font-weight: 800; color: var(--text-main); margin-top: 5px; }
+
+        /* --- Main Sections --- */
+        section { margin-bottom: 40px; }
+        .section-title { font-size: 1.8rem; font-weight: 700; margin-bottom: 25px; padding-bottom: 10px; border-bottom: 3px solid var(--primary); display: flex; align-items: center; }
+        .card { background: var(--card-bg); border-radius: 12px; padding: 30px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+
+        /* --- Analysis Conclusion Boxes --- */
+        .analysis-summary { background: var(--analysis-bg); border-left: 5px solid var(--accent); padding: 20px 25px; border-radius: 0 8px 8px 0; margin-top: 20px; }
+        .analysis-summary h3 { font-size: 1.1rem; color: var(--primary-strong); margin-bottom: 15px; }
+        .analysis-summary ul { padding-left: 20px; }
+        .analysis-summary li { margin-bottom: 10px; font-size: 0.95rem; }
+        .highlight { background: rgba(78, 165, 255, 0.15); padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+
+        /* --- Specific Content Elements --- */
+        .chart-box { height: 420px; width: 100%; margin-top: 15px; }
+        .wordcloud-box { position: relative; height: 420px; width: 100%; margin-top: 15px; overflow: hidden; border-radius: 12px; background: linear-gradient(180deg, rgba(93,138,168,0.07), rgba(255,255,255,0.8)); border: 1px solid var(--border-color); }
+        .wordcloud-box .w {
+            position: absolute;
+            left: 0;
+            top: 0;
+            transform-origin: center center;
+            font-weight: 800;
+            line-height: 1;
+            white-space: nowrap;
+            user-select: none;
+            cursor: default;
+            opacity: 0;
+            transition: transform .35s ease, opacity .35s ease;
+            text-shadow: 0 2px 8px rgba(0,0,0,.06);
+        }
+        .wordcloud-box .w:hover { filter: brightness(0.92); }
+        .wordcloud-box .hint {
+            position: absolute; right: 10px; bottom: 8px; font-size: 12px; color: var(--text-muted);
+            background: rgba(255,255,255,.7); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border-color);
+        }
+        .timeline-list { list-style: none; }
+        .timeline-item { padding: 18px 0; border-bottom: 1px dashed var(--border-color); position: relative; padding-left: 25px; }
+        .timeline-item::before { content: "•"; color: var(--accent); position: absolute; left: 0; font-size: 1.8rem; top: 12px; }
+        .timeline-time { font-weight: 700; color: var(--primary-strong); margin-bottom: 5px; }
+        .timeline-impact-positive { background: #d4edda; color: #155724; }
+        .timeline-impact-negative { background: #f8d7da; color: #721c24; }
+        .timeline-impact-turn { background: #fff3cd; color: #856404; }
+        .timeline-impact-ferment { background: #d1ecf1; color: #0c5464; }
+        .timeline-evidence { font-size: 12px; color: #6c757d; margin-top: 5px; padding-left: 8px; border-left: 2px solid #4ea5ff; }
+        .emotion-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; }
+        .emotion-card { background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; font-size: 13px; }
+        .emotion-card strong { color: var(--primary-strong); }
+        .action-plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+        .action-plan-card { background: #f8fafc; border: 1px solid var(--border-color); border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px; }
+        .action-plan-card h4 { color: var(--primary-strong); margin-bottom: 8px; }
+        .action-plan-card ul { padding-left: 18px; font-size: 13px; }
+        .action-plan-card li { margin-bottom: 6px; }
+
+        /* --- Footer --- */
+        footer { text-align: center; padding: 50px; color: var(--text-muted); border-top: 1px solid var(--border-color); font-size: 0.9rem; }
+
+        @media (max-width: 1000px) { .grid-2 { grid-template-columns: 1fr; } }
+        @media (max-width: 640px) {
+            .container { padding: 0 14px; }
+            .report-export-toolbar { top: 10px; right: 12px; }
+            .report-export-button { width: 34px; height: 34px; }
+            .report-export-status { display: none; }
+            .event-title { font-size: 1.9rem; }
+            .section-title { font-size: 1.35rem; }
+            .card { padding: 18px; }
+            .chart-box, .wordcloud-box { height: 340px; }
+        }
+        @page { size: A4 landscape; margin: 8mm; }
+        @media print {
+            html, body {
+                background: #fff !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            body { padding-bottom: 0 !important; }
+            .report-export-toolbar { display: none !important; }
+            .container { width: 100% !important; max-width: none !important; padding: 0 !important; }
+            header { border-radius: 0 0 16px 16px; box-shadow: none; }
+            .grid-2 { grid-template-columns: 1fr 1fr !important; }
+            section, .card, .kpi-card, .analysis-summary, .chart-box, .wordcloud-box {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            footer { break-inside: avoid; page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="report-export-toolbar" aria-label="报告导出工具">
+            <button class="report-export-button" type="button" onclick="exportReportPDF(event)" title="导出高清 PDF" aria-label="导出高清 PDF">🗒️</button>
+            <button class="report-export-button" type="button" onclick="exportReportImage(event)" title="导出高清长图" aria-label="导出高清长图">📷</button>
+            <span id="reportExportStatus" class="report-export-status" aria-live="polite"></span>
+        </div>
+        <div class="header-content">
+            <h1 class="event-title">广州长隆“家和”“婷仔”健康状况舆情分析报告</h1>
+            <p class="event-subtitle">基于直接相关原发贴文、公开报道转载链路与微博超话讨论的专项研判</p>
+            <div class="badge-group">
+                <span class="badge">事件类型：动物保育争议 / 信息公开与潜在疫病风险</span>
+                <span class="badge">核心客体：大熊猫“家和”“婷仔”及长隆、监管部门回应</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">直接原发贴文</div><div class="kpi-value">78</div></div>
+        <div class="kpi-card"><div class="kpi-label">风险等级</div><div class="kpi-value">高</div></div>
+        <div class="kpi-card"><div class="kpi-label">舆论态势</div><div class="kpi-value">负面高敏</div></div>
+        <div class="kpi-card"><div class="kpi-label">目前阶段</div><div class="kpi-value">再爆发临界</div></div>
+    </div>
+
+    <section>
+        <h2 class="section-title">事件概览</h2>
+        <div class="card">
+            <p><strong>事件背景：</strong>本报告聚焦广州长隆野生动物世界大熊猫“家和”“婷仔”的健康状况及园方管理争议。当前相关报道仍处于发酵早期，直接相关原发贴文监测到78条，公开报道和转载链路正在放大事件能见度；潇湘晨报相关报道已被百家号、好看视频等渠道转载或视频化传播。结合公开报道与网友发帖，目前可确认的是两只大熊猫确有患病信息且专家已介入，但病因、严重程度、治疗方案和园方管理责任仍未被充分说明。</p>
+            <p style="margin-top:15px;"><strong>舆情触发点：</strong>触发点不是单一“患病”事实，而是“病情不透明+客服口径断层+撤牌/停播等动作+微博超话集中追问+媒体转载扩散”的叠加。微博“大熊猫家和超话”内讨论倾向明显负面，网友@凉拌西红柿shushu发帖@中国大熊猫保护研究中心、国家林业和草原局、广州长隆等主体，初步观察转发约200、评论约350、点赞约523；@胖达雅雅乌相关微博转发约81、评论约182、点赞约609，说明质疑并非孤立表达，而是已有可见互动基础。</p>
+            <div class="analysis-summary">
+                <h3>概览研判结论</h3>
+                <ul><li>核心判断：当前不是衰退期，而是低表面声量下的高敏临界期。直接原发贴文数量有限，但新闻转载、视频化传播和微博超话负面讨论正在叠加，存在进一步扩散和爆发条件。</li><li>事实边界：已确认“患病+专家介入”；未确认“家和死亡、中毒、肠梗阻手术、婷仔肠道肿瘤、爱爱输血异常”等说法。病因仍不清楚，不能排除公众继续围绕疫病、传染风险展开猜测。</li><li>新增风险：若病因涉及动物疫病或潜在人畜共患因素，长隆作为高客流文旅场所将面临公共卫生解释压力。当前没有证据表明存在公共卫生事件，但必须尽快说明病原排查、隔离消杀和游客接触风险。</li><li>处置优先级：由属地主管部门牵头，联合中国大熊猫保护研究中心和长隆发布阶段性医疗与风险排查通报；同步解释撤牌、停播、停展原因，避免任何“假装不知道情况”的动作。</li></ul>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2 class="section-title">数据分析板块</h2>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>情感倾向分析结果</h3>
+                <div id="sentimentChart" class="chart-box"></div>
+                <div id="emotionMechanism" class="analysis-summary" style="display:none;"></div>
+                <div class="analysis-summary">
+                    <h3>简要分析结论</h3>
+                    <ul><li>直接相关原发贴文中，表面中性表达仍占较大比例，但微博超话和重点帖互动显示负面质疑正在增强，实际情绪不宜按“中性为主”低估。</li><li>负面情绪集中在“是否隐瞒病情、是否延误治疗、撤牌是否默认坏消息、长隆是否重营销轻福利、是否存在疫病风险”等问题。</li><li>建议把“点赞支持质疑”纳入情绪观察。@凉拌西红柿shushu、@胖达雅雅乌两条重点微博的互动量，已经显示公众对追问口径的认同。</li></ul>
+                </div>
+            </div>
+            <div class="card">
+                <h3>关键时间线节点 (按发生时序)</h3>
+                <ul class="timeline-list" id="timelineList"></ul>
+                <div class="analysis-summary">
+                    <h3>简要分析结论</h3>
+                    <ul><li>时间线呈现“婷仔不适—家和停展/传言—要求官方回应—撤牌刺激—媒体确认患病—超话持续追问”的递进链条。</li><li>5月13日至14日是关键转折窗口：撤牌和专家赴粤传闻刺激猜疑，潇湘晨报报道及转载进一步把事件从粉丝圈推向公共舆论场。</li><li>公开报道确认专家介入后，公众关注不会自然结束，反而会继续追问病因、治疗方案、是否传染、是否对游客有影响。</li></ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>渠道扩散信号（含补充监测）</h3>
+                <div id="channelChart" class="chart-box"></div>
+                <div class="analysis-summary">
+                    <h3>简要分析结论</h3>
+                    <ul><li>短视频仍是直接原发贴文最多的平台，但微博已成为短视频之外最关键的平台，特别是“大熊猫家和超话”承载了更集中、更负面的追问。</li><li>潇湘晨报报道经百家号、好看视频等渠道转载后，新闻链路开始发挥背书作用，容易触发地方媒体、政务关注和更广泛公众转发。</li><li>处置载体不能只发官网，应同步覆盖微博超话、重点@对象、短视频账号、客服话术和媒体问询口径。</li></ul>
+                </div>
+            </div>
+            <div class="card">
+                <h3>每日声量趋势分析</h3>
+                <div id="volumeChart" class="chart-box"></div>
+                <div class="analysis-summary">
+                    <h3>简要分析结论</h3>
+                    <ul><li>直接原发贴文在5月11日达到首轮峰值，5月13日再次抬升；5月14日虽然原发量有限，但新闻转载和超话互动正在提升事件可见度。</li><li>声量规模尚未进入全网大爆发，但“低量高敏”的特征非常明显：每一次撤牌、停播、专家动向、媒体报道都可能成为二次触发点。</li><li>若未来24至48小时仍缺少权威医疗通报和疫病风险排查说明，预计会从“动物福利追问”外溢为“园区安全和公共卫生风险”讨论。</li></ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>发布地域 Top10 分析 (省级)</h3>
+                <div id="regionChart" class="chart-box"></div>
+                <div class="analysis-summary">
+                    <h3>简要分析结论</h3>
+                    <ul><li>广东本地仍是最敏感区域，长隆品牌、番禺属地监管和广州城市形象容易被绑定评价。</li><li>江苏、湖南、四川、上海等地的讨论说明熊猫关注圈跨地域扩散，不能按单一地方游客投诉处理。</li><li>建议属地部门前置回应，同时给全国性媒体可引用的权威口径，避免外部报道替本地议题设定叙事。</li></ul>
+                </div>
+            </div>
+            <div class="card">
+                <h3>核心发布者与重点互动分析</h3>
+                <div id="authorChart" class="chart-box"></div>
+                <div class="analysis-summary">
+                    <h3>简要分析结论</h3>
+                    <ul><li>微博重点帖的互动量已经超过许多原发帖的传播影响。@凉拌西红柿shushu相关质疑约200转发、350评论、523点赞，@胖达雅雅乌相关质疑约81转发、182评论、609点赞。</li><li>高相关发布者既包括熊猫圈账号，也包括长隆熊猫村官方账号。官方账号沉默或只发布日常内容，容易被公众理解为“回避核心问题”。</li><li>建议对高互动质疑帖采取事实回应和定向解释，不宜用删除、限流或泛泛辟谣替代信息公开。</li></ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>关键词热度词云（Top200）</h3>
+                <div id="keywordCloud" class="wordcloud-box"></div>
+                <div class="analysis-summary">
+                    <h3>简要分析结论</h3>
+                    <ul><li>本版关键词聚焦“家和、婷仔、大熊猫家和超话、长隆、官方回应、国家林草局、熊猫中心、潇湘晨报、病因、疫病风险、公共卫生”。</li><li>关键词已经从“健康状况”扩展到“信息壁垒、监管责任、公共安全”，说明公众对事件的理解正在升级。</li><li>后续监测应重点盯防“疫病/感染/游客/消杀/闭园/公共卫生”等词，一旦出现高频共现，需立即启动专项风险沟通。</li></ul>
+                </div>
+            </div>
+            <div class="card">
+                <h3>舆情核心五维分析 (雷达图)</h3>
+                <div id="radarChart" class="chart-box"></div>
+                <div class="analysis-summary">
+                    <h3>简要分析结论</h3>
+                    <ul><li>量：原发量不高但转载和超话互动补强；质：诉求直接点名涉事主体；人：熊猫粉丝圈具备较强持续追问能力。</li><li>场：事件同时涉及动物医疗、借展管理、文旅高客流、潜在疫病防控和政务回应，复杂度显著高于普通园区投诉。</li><li>效：一旦处置不当，影响会从长隆品牌扩展到属地监管公信力、熊猫保护体系信任和公共卫生风险感知。</li></ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>舆情生命周期阶段研判（声量趋势+阶段划分）</h3>
+            <div id="lifecycleChart" class="chart-box"></div>
+            <div class="analysis-summary">
+                <h3>简要分析结论</h3>
+                <ul><li>生命周期应判为“再爆发临界期”：当前原发声量不算大，但新闻转载、微博超话和公共卫生风险想象正在累积。</li><li>阶段链条为“潜伏观察—扩散—爆发—高敏长尾—二次发酵—临界扩散”，潇湘晨报报道转载和超话重点帖是新的扩散节点。</li><li>处置目标不是等待热度自然消退，而是在下一轮爆发前完成医疗事实、管理责任和疫病排查三类权威信息供给。</li></ul>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2 class="section-title">理论研判与复盘总结</h2>
+
+        <div class="card">
+            <h3>理论研判</h3>
+            <div class="analysis-summary" style="background:none; border-left-color:var(--primary);">
+                <p>沉默的螺旋与信息真空：当机构只给出“关注官网”而没有具体事实时，公众会用最坏情境补全缺失信息。微博超话中的集中@和高互动点赞，说明沉默已经被解读为回避，而不是审慎。</p><br>
+                <p>议程设置与框架迁移：议题已从“是否患病”迁移到“是否延误治疗、是否具备持续饲养资格、是否存在疫病或游客接触风险”。如果官方不主动设定“医疗事实+疫病排查+整改复核”议程，外部叙事会继续把长隆管理问题、监管责任和公共卫生风险并置。</p><br>
+                <p>风险感知放大与群体极化：大熊猫具备国宝象征意义，个体病情容易被放大为机构伦理、动物福利和公共治理问题；一旦叠加“疫病”想象，则会触发高客流场所的安全焦虑，形成更强的社会放大效应。</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>舆论引导与处置建议</h3>
+            <div class="analysis-summary">
+                <ul><li>第一原则：不要继续用撤展示牌、停播直播、客服不掌握等动作制造新疑点；所有调整必须同步说明原因、期限和替代信息渠道。</li><li>第二原则：把事实分层说清楚。已确认的立即公开，未证实的逐条标注“正在核查/暂无证据/需医疗报告确认”，不要只说“以官方为准”。</li><li>第三原则：必须加入疫病风险排查口径。哪怕暂无公共卫生风险，也要说明是否检测传染性病原、是否隔离、是否消杀、游客是否存在接触风险。</li><li>第四原则：回应主体要升级。由长隆单独客服回应已经不足，应由番禺林草/林业部门牵头，熊猫中心提供专业背书，长隆说明管理和整改。</li></ul>
+            </div>
+            <div style="margin-top:18px;"><div class="action-plan-grid"><div class="action-plan-card"><h4>4小时内</h4><ul><li><strong>主体：</strong>番禺林草/林业主管部门牵头，长隆与熊猫中心联合发声</li><li><strong>动作：</strong>发布“已确认事实+未证实传言+下一次更新时间”三段式通报；确认两只大熊猫当前生命体征、救治地点、专家团队职责；同步说明是否已排查动物疫病及游客接触风险</li><li><strong>话术：</strong>目前两只大熊猫健康问题已由专业团队处置。对网络传言，已核实的立即说明，尚未核实的列入核查并定时更新；涉及病原和游客安全的事项，将由专业部门同步评估。</li><li><strong>风险：</strong>继续空窗会让“死亡/中毒/疫病/隐瞒”成为默认叙事</li><li><strong>验证指标：</strong>通报后4小时内相关谣言词新增量下降，微博超话核心质疑转向等待官方更新</li></ul></div><div class="action-plan-card"><h4>24小时内</h4><ul><li><strong>主体：</strong>中国大熊猫保护研究中心/长隆兽医团队</li><li><strong>动作：</strong>发布阶段性医疗说明，至少包括症状、检查项目、治疗方向、隔离观察安排；说明是否存在传染性病原风险及已采取的消杀、隔离和人员防护措施；同步客服、现场员工、直播间、微博、超话和官网口径</li><li><strong>话术：</strong>公众关心的是国宝安危和园区安全，我们会以专业记录回应关切，不用模糊话术替代事实。</li><li><strong>风险：</strong>只辟谣不说明病因排查，会被认为“避重就轻”</li><li><strong>验证指标：</strong>“病情/病因/治疗进展/游客安全”四类问题均有明确答复</li></ul></div><div class="action-plan-card"><h4>72小时内</h4><ul><li><strong>主体：</strong>属地监管部门、熊猫中心、第三方专家</li><li><strong>动作：</strong>核查饲养环境、展出安排、异常上报、应急响应是否符合规程；回应狭小非展区、吃纸箱、延误治疗、输血传闻等高频质疑；安排权威媒体或专家见证式探访，发布客观影像与文字说明</li><li><strong>话术：</strong>对管理争议逐项复核，结论成熟一项公布一项，整改事项明确责任人和完成时间。</li><li><strong>风险：</strong>管理议题外溢为长隆是否具备持续饲养资格的系统性追责</li><li><strong>验证指标：</strong>高频质疑关键词从“隐瞒/装不知道”转向“等待复核/关注整改”</li></ul></div><div class="action-plan-card"><h4>7天及复盘期</h4><ul><li><strong>主体：</strong>广州市相关部门与长隆管理层</li><li><strong>动作：</strong>建立大熊猫健康信息公开SOP和异常情况日报机制；完善借展动物福利、动物疫病防控、医疗资源调配和突发舆情联动机制；形成复盘报告并对公众公开关键整改清单</li><li><strong>话术：</strong>本次事件纳入动物福利、动物疫病防控和信息公开三线复盘，后续用制度化公开替代临时性回应。</li><li><strong>风险：</strong>同类事件反复出现，形成长期品牌、监管和公共卫生信任赤字</li><li><strong>验证指标：</strong>后续30天同类负面声量、投诉量、未回应问题数量持续下降</li></ul></div></div></div>
+        </div>
+
+        <div class="card">
+            <h3>总结复盘</h3>
+            <p>本事件的本质，是公众对珍稀动物健康知情权、监督权与机构信息壁垒之间的冲突；在病因不明的情况下，又叠加了动物疫病和高客流园区公共安全的潜在风险想象。</p>
+            <p style="margin-top:12px;">当前原发贴文数量有限，但潇湘晨报报道转载、好看视频传播和微博“大熊猫家和超话”负面讨论已经改变了风险等级。若未来24至48小时仍无权威医疗和疫病排查通报，议题很可能从熊猫粉丝圈扩散至全国动物保护、文旅监管和公共卫生风险讨论。</p>
+            <div class="analysis-summary" style="margin-top:16px;">
+                <ul><li>驱动因素一：事实供给不足。病因、严重程度、救治方案、展出调整均未被清楚说明，公众只能通过撤牌、停播、专家动向等碎片推断。</li><li>驱动因素二：微博超话强化负面意见场。高互动帖直接@涉事主体，点赞支持本质上是对质疑立场的背书。</li><li>驱动因素三：媒体转载放大可信度。潇湘晨报报道被多渠道转载后，事件不再只是粉丝圈自发讨论，而具备进入政务和主流媒体议程的条件。</li><li>驱动因素四：疫病风险想象。病因不明且发生在高客流园区，公众容易把动物健康事件联想到游客接触安全和公共卫生危机。</li><li>复盘结论：最有效的降温方式不是删帖、撤牌或沉默，而是由权威主体持续发布可核验信息，让公众看到“动物正在被专业救治、病因和疫病风险正在排查、管理漏洞正在复核、后续整改有人负责”。</li></ul>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>舆情智库｜基于真实数据的深度研判 · 报告生成时间：2026-05-14 23:44:06</p>
+        <p>方法论依据：《舆情智库方法论》 ｜ 数据来源：公开报道与网友发帖；百家号转载：https://baijiahao.baidu.com/s?id=1865073028446068492&wfr=spider&for=pc；https://baijiahao.baidu.com/s?id=1865143600594771662&wfr=spider&for=pc；好看视频：https://haokan.baidu.com/v?pd=wisenatural&vid=4251664474703737203；微博超话：https://weibo.com/p/100808f20856950a2fbd08caf9d3eefec6c386/super_index</p>
+    </footer>
+</div>
+
+<script>
+    /**
+     * 🚀 全量 JSON 配置对象
+     * 调用时请确保 JSON 结构完整
+     */
+    const REPORT_DATA = {"charts":{"sentiment":[{"value":7,"name":"正面/祈愿","itemStyle":{"color":"#1e90ff"}},{"value":45,"name":"中性/询问","itemStyle":{"color":"#22c55e"}},{"value":26,"name":"负面/质疑","itemStyle":{"color":"#ef4444"}}],"volume":{"dates":["2026-04-25 00:00","2026-04-26 00:00","2026-04-27 00:00","2026-04-28 00:00","2026-04-29 00:00","2026-04-30 00:00","2026-05-01 00:00","2026-05-02 00:00","2026-05-03 00:00","2026-05-04 00:00","2026-05-05 00:00","2026-05-06 00:00","2026-05-07 00:00","2026-05-08 00:00","2026-05-09 00:00","2026-05-10 00:00","2026-05-11 00:00","2026-05-12 00:00","2026-05-13 00:00","2026-05-14 00:00"],"postCounts":[0,2,2,0,0,1,1,1,0,0,0,0,0,0,1,5,28,8,20,9],"heat":[0,7,7,0,0,4,4,4,0,0,0,0,0,0,4,18,100,29,71,32]},"region":{"names":["广东","江苏","湖南","四川","上海","江西","山东","辽宁","黑龙江","天津"],"values":[12,9,7,6,5,4,4,4,2,2]},"author":{"names":["凉拌西红柿shushu","胖达雅雅乌","广州长隆熊猫村","君君","黑白滚滚","大爱无私的圣父","熊猫乐园","yc-flower","水晶之泪","August百万"],"values":[1073,872,5,5,3,2,2,2,2,1]},"keyword":[{"name":"家和","value":72,"pos":"名词"},{"name":"大熊猫家和超话","value":68,"pos":"机构"},{"name":"婷仔","value":47,"pos":"名词"},{"name":"长隆","value":42,"pos":"机构"},{"name":"官方回应","value":40,"pos":"动词"},{"name":"中国大熊猫保护研究中心","value":38,"pos":"机构"},{"name":"国家林草局","value":36,"pos":"机构"},{"name":"潇湘晨报","value":35,"pos":"机构"},{"name":"健康状况","value":34,"pos":"名词"},{"name":"公开通报","value":32,"pos":"动词"},{"name":"病情透明","value":30,"pos":"名词"},{"name":"信息壁垒","value":29,"pos":"名词"},{"name":"公众质疑","value":28,"pos":"动词"},{"name":"新闻转载","value":26,"pos":"动词"},{"name":"微博超话","value":25,"pos":"名词"},{"name":"专家介入","value":24,"pos":"动词"},{"name":"疫病风险","value":23,"pos":"名词"},{"name":"公共卫生","value":22,"pos":"名词"},{"name":"救治进展","value":22,"pos":"动词"},{"name":"谣言扩散","value":21,"pos":"动词"},{"name":"撤牌","value":20,"pos":"动词"},{"name":"停播","value":19,"pos":"动词"},{"name":"延误治疗","value":18,"pos":"动词"},{"name":"动物福利","value":17,"pos":"名词"},{"name":"饲养环境","value":16,"pos":"名词"},{"name":"借展监管","value":15,"pos":"名词"},{"name":"肠梗阻传言","value":8,"pos":"名词"},{"name":"中毒传言","value":6,"pos":"名词"}],"channel":[{"name":"短视频原发","value":70},{"name":"微博超话/重点帖","value":42},{"name":"新闻及转载","value":18},{"name":"自媒体号","value":7},{"name":"论坛/其他","value":1}],"radarValues":[7,9,7,10,10],"lifecycle":{"dates":["2026-04-25 00:00","2026-04-26 00:00","2026-04-27 00:00","2026-04-28 00:00","2026-04-29 00:00","2026-04-30 00:00","2026-05-01 00:00","2026-05-02 00:00","2026-05-03 00:00","2026-05-04 00:00","2026-05-05 00:00","2026-05-06 00:00","2026-05-07 00:00","2026-05-08 00:00","2026-05-09 00:00","2026-05-10 00:00","2026-05-11 00:00","2026-05-12 00:00","2026-05-13 00:00","2026-05-14 00:00"],"stages":["潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","扩散","爆发","高敏长尾","二次发酵","临界扩散"],"values":[0,2,2,0,0,1,1,1,0,0,0,0,0,0,1,5,28,8,20,9],"boundaries":[{"xAxis":"2026-05-10 00:00","name":"潜伏→扩散"},{"xAxis":"2026-05-11 00:00","name":"扩散→爆发"},{"xAxis":"2026-05-12 00:00","name":"爆发→高敏长尾"},{"xAxis":"2026-05-13 00:00","name":"高敏长尾→二次发酵"},{"xAxis":"2026-05-14 00:00","name":"二次发酵→临界扩散"}]}},"timeline":[{"time":"2026-04-27","event":"婷仔不适与拒食信息进入熊猫粉丝圈","evidence":"网友开始讨论“排黏/排粘”、食欲下降等异常表现，关注点从日常观赏转向健康担忧。","impact":"发酵"},{"time":"2026-05-10","event":"家和、婷仔健康异常讨论升温","evidence":"直接相关原发贴文开始抬升，核心表达为“身体不适”“原因不明”“希望官方回应”。","impact":"发酵"},{"time":"2026-05-11","event":"“家和去世”等传言触发首轮爆发","evidence":"相关贴文当日达到阶段峰值，网民集中要求长隆、中国大熊猫保护研究中心等主体说明现状。","impact":"负面"},{"time":"2026-05-13","event":"撤牌、专家赴粤传闻与微博超话追问叠加","evidence":"网友围绕“撤掉家和名牌”“金教授赴广东”等线索继续追问；大熊猫家和超话内出现集中@中国大熊猫保护研究中心、国家林业和草原局、广州长隆的质疑帖。","impact":"转折"},{"time":"2026-05-14","event":"潇湘晨报报道及转载链路放大事件能见度","evidence":"潇湘晨报相关报道经百家号、好看视频等渠道转载扩散，公开报道确认“生病+专家介入”，但具体病因、严重程度、治疗方案仍未公开。","impact":"转折"},{"time":"2026-05-14","event":"病因不明引入疫病与公共卫生风险情景","evidence":"若病因涉及动物疫病或潜在人畜共患风险，长隆高客流场景会放大公众恐慌；目前尚无证据证明存在公共卫生事件，但需主动排查并说明。","impact":"负面"}],"sentimentDetail":{"emotionAnalysis":{"负面质疑":{"count":26,"typical_expression":"“官方还不肯出来回应吗”“请说明情况”"},"担忧恐慌":{"count":22,"typical_expression":"“事情已经到这种地步了”“到底怎么样了”"},"祈愿守护":{"count":18,"typical_expression":"“一定要好起来”“守护国宝健康”"}},"negativeDrivers":"负面情绪来自病情信息真空、涉事主体未统一回应、撤牌/停播被公众解释为异常信号，以及“如属疫病是否会影响游客安全”的二次风险想象。","emotionValidation":{"sample_size":78,"note":"本报告以直接相关原发贴文为主要分析基数，并结合微博超话与公开报道转载链路修正风险判断。"}}};
+
+    const chartInstances = {};
+    const ECHARTS_THEME = {
+        colors: ['#5470C6', '#91CC75', '#FAC858', '#EE6666', '#73C0DE', '#3BA272', '#9A60B4', '#EA7CCC'],
+        text: '#2b2f36',
+        subText: '#6b7280',
+        split: 'rgba(107,114,128,0.16)',
+    };
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[ch]));
+
+    function reportExportFilename(ext) {
+        const rawTitle = (document.querySelector('.event-title')?.textContent || document.title || '舆情分析报告').trim();
+        const safeTitle = rawTitle.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_').slice(0, 64) || '舆情分析报告';
+        const now = new Date();
+        const stamp = [
+            now.getFullYear(),
+            String(now.getMonth() + 1).padStart(2, '0'),
+            String(now.getDate()).padStart(2, '0'),
+            '_',
+            String(now.getHours()).padStart(2, '0'),
+            String(now.getMinutes()).padStart(2, '0')
+        ].join('');
+        return `${safeTitle}_${stamp}.${ext}`;
+    }
+
+    function setReportExportStatus(text) {
+        const el = document.getElementById('reportExportStatus');
+        if (!el) return;
+        el.textContent = text || '';
+        el.classList.toggle('show', !!text);
+        if (text) {
+            window.clearTimeout(setReportExportStatus._timer);
+            setReportExportStatus._timer = window.setTimeout(() => {
+                el.classList.remove('show');
+            }, 2600);
+        }
+    }
+
+    function setChartToolboxVisible(visible) {
+        Object.values(chartInstances).forEach(chart => {
+            try { chart.setOption({ toolbox: { show: !!visible } }, false); } catch (e) {}
+        });
+    }
+
+    function resizeReportCharts() {
+        Object.values(chartInstances).forEach(chart => {
+            try { chart.resize(); } catch (e) {}
+        });
+    }
+
+    function setExportButtonState(button, loading, label) {
+        if (!button) return;
+        if (!button.dataset.originalHtml) button.dataset.originalHtml = button.innerHTML;
+        button.disabled = !!loading;
+        button.innerHTML = loading ? (label || '…') : button.dataset.originalHtml;
+    }
+
+    function reportExportScale(container) {
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        let scale = Math.min(3, Math.max(2, dpr));
+        const w = Math.max(1, container.scrollWidth || container.offsetWidth || 1);
+        const h = Math.max(1, container.scrollHeight || container.offsetHeight || 1);
+        const maxSide = 30000;
+        const maxPixels = 120000000;
+        if (Math.max(w, h) * scale > maxSide) {
+            scale = maxSide / Math.max(w, h);
+        }
+        if (w * h * scale * scale > maxPixels) {
+            scale = Math.sqrt(maxPixels / (w * h));
+        }
+        return Math.max(1.4, Math.min(3, scale));
+    }
+
+    async function prepareReportExport() {
+        window.scrollTo(0, 0);
+        document.body.classList.add('report-exporting');
+        setChartToolboxVisible(false);
+        resizeReportCharts();
+        await new Promise(resolve => setTimeout(resolve, 380));
+        return document.querySelector('.container');
+    }
+
+    function finishReportExport() {
+        document.body.classList.remove('report-exporting');
+        setChartToolboxVisible(true);
+        resizeReportCharts();
+    }
+
+    async function captureReportCanvas(container) {
+        if (!window.html2canvas) {
+            throw new Error('html2canvas_not_loaded');
+        }
+        const scale = reportExportScale(container);
+        return await html2canvas(container, {
+            backgroundColor: '#ffffff',
+            scale,
+            useCORS: true,
+            allowTaint: false,
+            imageTimeout: 15000,
+            logging: false,
+            scrollX: 0,
+            scrollY: -window.scrollY,
+            windowWidth: Math.max(document.documentElement.scrollWidth, container.scrollWidth),
+            windowHeight: Math.max(document.documentElement.scrollHeight, container.scrollHeight)
+        });
+    }
+
+    async function exportReportPDF(evt) {
+        const button = evt?.currentTarget || evt?.target;
+        setExportButtonState(button, true, '…');
+        setReportExportStatus('正在生成 PDF');
+        let prepared = false;
+        try {
+            if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+                setReportExportStatus('打开打印窗口');
+                window.print();
+                return;
+            }
+            const container = await prepareReportExport();
+            prepared = true;
+            const canvas = await captureReportCanvas(container);
+            const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            const imgWidth = pageWidth;
+            const imgHeight = canvas.height * imgWidth / canvas.width;
+            const imgData = canvas.toDataURL('image/png', 1.0);
+            let position = 0;
+            let heightLeft = imgHeight;
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+            heightLeft -= pageHeight;
+            while (heightLeft > 0) {
+                position -= pageHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+                heightLeft -= pageHeight;
+            }
+            pdf.save(reportExportFilename('pdf'));
+            setReportExportStatus('PDF 已生成');
+        } catch (e) {
+            console.error(e);
+            setReportExportStatus('改用浏览器打印');
+            window.print();
+        } finally {
+            if (prepared) finishReportExport();
+            setExportButtonState(button, false);
+        }
+    }
+
+    async function exportReportImage(evt) {
+        const button = evt?.currentTarget || evt?.target;
+        setExportButtonState(button, true, '…');
+        setReportExportStatus('正在生成长图');
+        let prepared = false;
+        try {
+            const container = await prepareReportExport();
+            prepared = true;
+            const canvas = await captureReportCanvas(container);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
+            if (!blob) throw new Error('image_blob_failed');
+            const link = document.createElement('a');
+            link.download = reportExportFilename('png');
+            link.href = URL.createObjectURL(blob);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.setTimeout(() => URL.revokeObjectURL(link.href), 800);
+            setReportExportStatus('长图已生成');
+        } catch (e) {
+            console.error(e);
+            setReportExportStatus('长图生成失败');
+        } finally {
+            if (prepared) finishReportExport();
+            setExportButtonState(button, false);
+        }
+    }
+
+    function baseToolbox() {
+        return {
+            show: true,
+            right: 8,
+            top: 2,
+            itemSize: 14,
+            feature: { saveAsImage: { pixelRatio: 2, name: '舆情图表导出' } }
+        };
+    }
+
+    function axisStyle() {
+        return {
+            axisLine: { lineStyle: { color: 'rgba(43,47,54,0.28)' } },
+            axisTick: { show: false },
+            axisLabel: { color: ECHARTS_THEME.subText }
+        };
+    }
+
+    function initAll() {
+        // 1. 情感饼图
+        chartInstances.sentiment = echarts.init(document.getElementById('sentimentChart'));
+        chartInstances.sentiment.setOption({
+            color: ECHARTS_THEME.colors,
+            animationDuration: 900,
+            tooltip: { trigger: 'item', confine: true, formatter: '{b}<br/>数量：{c}<br/>占比：{d}%' },
+            legend: { bottom: '4%', left: 'center', textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            series: [{
+                type: 'pie', radius: ['40%', '70%'],
+                itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 2 },
+                emphasis: { scale: true, scaleSize: 8, itemStyle: { shadowBlur: 18, shadowColor: 'rgba(0,0,0,0.18)' } },
+                data: REPORT_DATA.charts.sentiment
+            }]
+        });
+
+        const emotionBox = document.getElementById('emotionMechanism');
+        const sentimentDetail = REPORT_DATA.sentimentDetail || {};
+        const emotionAnalysis = sentimentDetail.emotionAnalysis || {};
+        const emotionKeys = Object.keys(emotionAnalysis);
+        if (emotionBox && (emotionKeys.length || sentimentDetail.negativeDrivers)) {
+            let emotionHtml = '<h3>情绪结构与负面/质疑驱动</h3>';
+            if (sentimentDetail.negativeDrivers) {
+                emotionHtml += `<p style="margin-bottom:10px;"><strong>上升原因：</strong>${escapeHtml(sentimentDetail.negativeDrivers)}</p>`;
+            }
+            if (emotionKeys.length) {
+                emotionHtml += '<div class="emotion-grid">';
+                emotionKeys.forEach(k => {
+                    const item = emotionAnalysis[k] || {};
+                    emotionHtml += `<div class="emotion-card"><strong>${escapeHtml(k)}</strong><br>计数：${escapeHtml(item.count || 0)}<br><span>${escapeHtml(item.typical_expression || '无')}</span></div>`;
+                });
+                emotionHtml += '</div>';
+            }
+            if (sentimentDetail.emotionValidation && sentimentDetail.emotionValidation.sample_size) {
+                emotionHtml += `<p style="margin-top:10px; font-size:12px; color:#6b7280;">抽样校验：样本 ${escapeHtml(sentimentDetail.emotionValidation.sample_size)} 条；${escapeHtml(sentimentDetail.emotionValidation.note || '')}</p>`;
+            }
+            emotionBox.innerHTML = emotionHtml;
+            emotionBox.style.display = 'block';
+        }
+
+        // 2. 渠道占比饼图（若数据缺失则隐藏）
+        const channelEl = document.getElementById('channelChart');
+        const channelData = (REPORT_DATA && REPORT_DATA.charts && Array.isArray(REPORT_DATA.charts.channel)) ? REPORT_DATA.charts.channel : [];
+        if (channelEl && channelData && channelData.length) {
+            chartInstances.channel = echarts.init(channelEl);
+            chartInstances.channel.setOption({
+                color: ECHARTS_THEME.colors,
+                animationDuration: 900,
+                tooltip: { trigger: 'item', confine: true, formatter: '{b}<br/>数量：{c}<br/>占比：{d}%' },
+                legend: { bottom: '2%', left: 'center', textStyle: { color: ECHARTS_THEME.subText } },
+                toolbox: baseToolbox(),
+                series: [{
+                    type: 'pie',
+                    radius: ['38%', '70%'],
+                    center: ['50%', '48%'],
+                    itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 2 },
+                    label: { color: ECHARTS_THEME.subText, formatter: '{b} {d}%' },
+                    emphasis: { scale: true, scaleSize: 8, itemStyle: { shadowBlur: 18, shadowColor: 'rgba(0,0,0,0.18)' } },
+                    data: channelData
+                }]
+            });
+        } else if (channelEl) {
+            // 无数据时不占空间，避免出现空白图框
+            channelEl.style.display = 'none';
+        }
+
+        // 3. 声量趋势（发文量 + 热度0-100）
+        chartInstances.volume = echarts.init(document.getElementById('volumeChart'));
+        chartInstances.volume.setOption({
+            color: ECHARTS_THEME.colors,
+            animationDuration: 1000,
+            tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+            legend: { top: '2%', left: 'center', data: ['发文量', '热度(0-100)'], textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            grid: { left: 38, right: 18, top: 52, bottom: 34, containLabel: true },
+            xAxis: { type: 'category', data: REPORT_DATA.charts.volume.dates, ...axisStyle() },
+            yAxis: [
+                { type: 'value', name: '发文量', splitLine: { lineStyle: { color: ECHARTS_THEME.split } }, ...axisStyle() },
+                { type: 'value', name: '热度', min: 0, max: 100, splitLine: { show: false }, ...axisStyle() },
+            ],
+            series: [
+                {
+                    name: '发文量',
+                    data: REPORT_DATA.charts.volume.postCounts,
+                    type: 'bar',
+                    barMaxWidth: 22,
+                    itemStyle: { borderRadius: [6, 6, 0, 0], color: 'rgba(84,112,198,0.78)' }
+                },
+                {
+                    name: '热度(0-100)',
+                    yAxisIndex: 1,
+                    data: REPORT_DATA.charts.volume.heat,
+                    type: 'line',
+                    smooth: true,
+                    symbol: 'circle',
+                    symbolSize: 6,
+                    lineStyle: { width: 2.5, color: '#EE6666' },
+                    areaStyle: { color: 'rgba(238,102,102,0.14)' }
+                }
+            ],
+            dataZoom: [{ type: 'inside' }]
+        });
+
+        // 4. 地域柱状图
+        chartInstances.region = echarts.init(document.getElementById('regionChart'));
+        chartInstances.region.setOption({
+            color: ECHARTS_THEME.colors,
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            legend: { top: '2%', left: 'center', data: ['地域声量'], textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            grid: { left: 32, right: 12, top: 52, bottom: 46, containLabel: true },
+            xAxis: { type: 'category', data: REPORT_DATA.charts.region.names, axisLabel: { rotate: 20, color: ECHARTS_THEME.subText }, ...axisStyle() },
+            yAxis: { type: 'value', splitLine: { lineStyle: { color: ECHARTS_THEME.split } }, ...axisStyle() },
+            series: [{
+                name: '地域声量', type: 'bar', data: REPORT_DATA.charts.region.values, barMaxWidth: 22,
+                itemStyle: {
+                    borderRadius: [6, 6, 0, 0],
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#73C0DE' }, { offset: 1, color: '#5470C6' }
+                    ])
+                }
+            }]
+        });
+
+        // 5. 作者柱状图 (横向)
+        chartInstances.author = echarts.init(document.getElementById('authorChart'));
+        chartInstances.author.setOption({
+            color: ECHARTS_THEME.colors,
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            legend: { top: '2%', left: 'center', data: ['重点互动/发布信号'], textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            grid: { left: '22%', right: 16, top: 52, bottom: 26 },
+            xAxis: { type: 'value', splitLine: { lineStyle: { color: ECHARTS_THEME.split } }, ...axisStyle() },
+            yAxis: { type: 'category', data: REPORT_DATA.charts.author.names.reverse(), ...axisStyle() },
+            series: [{
+                name: '重点互动/发布信号', type: 'bar', data: REPORT_DATA.charts.author.values.reverse(), barMaxWidth: 16,
+                itemStyle: { borderRadius: [0, 6, 6, 0], color: '#5470C6' }
+            }]
+        });
+
+        // 6. 关键词词云（70词优先、横竖混排、词性着色、碰撞避免）
+        const wc = document.getElementById('keywordCloud');
+        const posPalette = {
+            '名词': '#4A6FA5',
+            '动词': '#D16D5B',
+            '形容词': '#7D63A6',
+            '人名': '#2F7A4E',
+            '地名': '#2B8E9F',
+            '机构': '#8F6B3F',
+            '其他': '#6B7280',
+        };
+        const words = Array.isArray(REPORT_DATA.charts.keyword) ? REPORT_DATA.charts.keyword : [];
+        const maxV = Math.max(1, ...words.map(x => (x && x.value) ? Number(x.value) : 0));
+        const minV = Math.min(...words.map(x => (x && x.value) ? Number(x.value) : maxV), maxV);
+        wc.innerHTML = '';
+        const W = Math.max(220, wc.clientWidth);
+        const H = Math.max(220, wc.clientHeight);
+        const cx = W / 2;
+        const cy = H / 2;
+        const placed = [];
+        const sortedWords = words
+            .slice(0, 140)
+            .map(w => ({
+                name: (w && w.name) ? String(w.name) : '',
+                value: (w && w.value) ? Number(w.value) : 0,
+                pos: (w && w.pos) ? String(w.pos) : '其他',
+            }))
+            .filter(w => !!w.name)
+            .sort((a, b) => b.value - a.value)
+            .slice(0, 70);
+
+        function intersects(a, b, pad = 2) {
+            return !(
+                a.x + a.w + pad < b.x ||
+                b.x + b.w + pad < a.x ||
+                a.y + a.h + pad < b.y ||
+                b.y + b.h + pad < a.y
+            );
+        }
+
+        function mapSize(value) {
+            if (maxV <= minV) return 22;
+            const r = (value - minV) / (maxV - minV);
+            return Math.round(12 + Math.pow(Math.max(0, Math.min(1, r)), 0.72) * 28); // 12~40
+        }
+
+        sortedWords.forEach((w, idx) => {
+            const el = document.createElement('span');
+            el.className = 'w';
+            el.textContent = w.name;
+            el.title = `${w.name}：${w.value}（${w.pos || '其他'}）`;
+            el.style.fontSize = `${mapSize(w.value)}px`;
+            el.style.color = posPalette[w.pos] || posPalette['其他'];
+            // 大词优先横排，小词部分竖排，保持可读性
+            const rotate = idx < 12 ? 0 : (idx % 5 === 0 ? 90 : 0);
+            el.style.transform = `translate(-9999px, -9999px) rotate(${rotate}deg)`;
+            wc.appendChild(el);
+
+            const rect = el.getBoundingClientRect();
+            const bw = Math.max(8, rect.width);
+            const bh = Math.max(8, rect.height);
+            let ok = false;
+            let chosen = null;
+
+            // Archimedean spiral search
+            for (let t = 0; t < 9000; t++) {
+                const ang = 0.33 * t;
+                const rad = 0.52 * ang;
+                const x = cx + rad * Math.cos(ang) - bw / 2;
+                const y = cy + rad * Math.sin(ang) - bh / 2;
+                if (x < 2 || y < 2 || x + bw > W - 2 || y + bh > H - 2) continue;
+                const box = { x, y, w: bw, h: bh };
+                if (placed.every(p => !intersects(p, box, 2))) {
+                    ok = true;
+                    chosen = box;
+                    break;
+                }
+            }
+
+            // fallback: random sampling
+            if (!ok) {
+                for (let k = 0; k < 160; k++) {
+                    const x = Math.random() * Math.max(4, W - bw - 4) + 2;
+                    const y = Math.random() * Math.max(4, H - bh - 4) + 2;
+                    const box = { x, y, w: bw, h: bh };
+                    if (placed.every(p => !intersects(p, box, 2))) {
+                        ok = true;
+                        chosen = box;
+                        break;
+                    }
+                }
+            }
+
+            if (!ok || !chosen) {
+                el.remove();
+                return;
+            }
+
+            placed.push(chosen);
+            el.style.transform = `translate(${Math.round(chosen.x)}px, ${Math.round(chosen.y)}px) rotate(${rotate}deg)`;
+            el.style.opacity = '1';
+        });
+        const hint = document.createElement('div');
+        hint.className = 'hint';
+        hint.textContent = `已渲染 ${placed.length}/${sortedWords.length} 个词（颜色=词性）`;
+        wc.appendChild(hint);
+
+        // 7. 五维雷达图
+        chartInstances.radar = echarts.init(document.getElementById('radarChart'));
+        chartInstances.radar.setOption({
+            color: ECHARTS_THEME.colors,
+            legend: { top: '2%', left: 'center', data: ['五维评估'], textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            radar: {
+                center: ['50%', '58%'],
+                radius: '64%',
+                indicator: [
+                    { name: '量', max: 10 }, { name: '质', max: 10 },
+                    { name: '人', max: 10 }, { name: '场', max: 10 }, { name: '效', max: 10 }
+                ],
+                splitLine: { lineStyle: { color: ECHARTS_THEME.split } },
+                axisLine: { lineStyle: { color: ECHARTS_THEME.split } },
+                name: { color: ECHARTS_THEME.subText }
+            },
+            series: [{
+                type: 'radar',
+                data: [{
+                    name: '五维评估',
+                    value: REPORT_DATA.charts.radarValues,
+                    areaStyle: { color: 'rgba(84,112,198,0.28)' },
+                    lineStyle: { width: 2, color: '#5470C6' },
+                    symbolSize: 5
+                }]
+            }]
+        });
+
+        // 8. 生命周期趋势图 + 阶段分割线
+        chartInstances.lifecycle = echarts.init(document.getElementById('lifecycleChart'));
+        const lifecycleDates = REPORT_DATA.charts.lifecycle.dates || [];
+        const lifecycleValues = REPORT_DATA.charts.lifecycle.values || [];
+        const lifecycleBoundaries = REPORT_DATA.charts.lifecycle.boundaries || [];
+        const timelineMarkPoints = (REPORT_DATA.timeline || []).map(item => {
+            const idx = lifecycleDates.findIndex(d => String(d).slice(0, 10) === String(item.time || '').slice(0, 10));
+            if (idx < 0) return null;
+            return {
+                name: item.event || '关键节点',
+                coord: [lifecycleDates[idx], lifecycleValues[idx] || 0],
+                value: item.event || '关键节点',
+                itemStyle: { color: item.impact === '负面' ? '#EE6666' : (item.impact === '转折' ? '#FAC858' : '#5470C6') },
+            };
+        }).filter(Boolean).slice(0, 8);
+        chartInstances.lifecycle.setOption({
+            color: ECHARTS_THEME.colors,
+            animationDuration: 1000,
+            tooltip: { trigger: 'axis', axisPointer: { type: 'line' } },
+            legend: { top: '2%', left: 'center', textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            grid: { left: 28, right: 16, top: 52, bottom: 28, containLabel: true },
+            xAxis: { type: 'category', boundaryGap: false, data: lifecycleDates, ...axisStyle() },
+            yAxis: { type: 'value', splitLine: { lineStyle: { color: ECHARTS_THEME.split } }, ...axisStyle() },
+            dataZoom: [{ type: 'inside' }, { type: 'slider', height: 14, bottom: 4 }],
+            series: [{
+                name: '声量趋势',
+                type: 'line',
+                smooth: true,
+                symbol: 'circle',
+                symbolSize: 4,
+                lineStyle: { width: 2.2, color: '#5470C6' },
+                areaStyle: { color: 'rgba(84,112,198,0.16)' },
+                data: lifecycleValues,
+                markLine: {
+                    symbol: ['none', 'none'],
+                    label: { show: true, formatter: ({ data }) => data && data.name ? data.name : '', color: '#6b7280' },
+                    lineStyle: { type: 'dashed', color: 'rgba(107,114,128,0.6)', width: 1.2 },
+                    data: lifecycleBoundaries.map(b => ({ xAxis: b.xAxis, name: b.name })),
+                },
+                markPoint: {
+                    symbolSize: 42,
+                    label: { formatter: ({ data }) => data && data.name ? data.name : '', fontSize: 10 },
+                    data: timelineMarkPoints,
+                },
+            }]
+        });
+
+        // 渲染时间线
+        const tlList = document.getElementById('timelineList');
+        REPORT_DATA.timeline.forEach(item => {
+            let evidenceHtml = item.evidence ? `<div class="timeline-evidence">证据：${escapeHtml(item.evidence)}</div>` : '';
+            let impactClass = '';
+            let impactText = '';
+            if (item.impact === '正面') { impactClass = 'timeline-impact-positive'; impactText = '正面'; }
+            else if (item.impact === '负面') { impactClass = 'timeline-impact-negative'; impactText = '负面'; }
+            else if (item.impact === '转折') { impactClass = 'timeline-impact-turn'; impactText = '转折'; }
+            else if (item.impact === '发酵') { impactClass = 'timeline-impact-ferment'; impactText = '发酵'; }
+            let impactHtml = impactText ? `<span class="timeline-impact ${impactClass}" style="font-size:11px; margin-left:8px; padding:2px 8px; border-radius:12px;">${impactText}</span>` : '';
+            tlList.innerHTML += `<li class="timeline-item">
+                <div class="timeline-time">${escapeHtml(item.time)} ${impactHtml}</div>
+                <div class="timeline-event" style="font-weight:500;">${escapeHtml(item.event)}</div>
+                ${evidenceHtml}
+            </li>`;
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', initAll);
+    window.addEventListener('beforeprint', () => {
+        document.body.classList.add('report-exporting');
+        setChartToolboxVisible(false);
+        resizeReportCharts();
+    });
+    window.addEventListener('afterprint', finishReportExport);
+    window.onresize = resizeReportCharts;
+</script>
+
+</body>
+</html>

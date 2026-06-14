@@ -1,0 +1,12 @@
+{
+  "sql_time_limit_ms": 10000,
+  "databases": {
+    "wechat_archive": {
+      "tables": {
+        "wechat_articles": {
+          "hidden_columns": ["content", "raw_json", "source_url", "biz", "mid", "idx", "sn"]
+        }
+      }
+    }
+  }
+}

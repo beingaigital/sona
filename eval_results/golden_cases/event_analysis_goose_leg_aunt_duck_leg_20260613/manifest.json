@@ -1,0 +1,26 @@
+{
+  "spec": "v1",
+  "case_id": "event_analysis_goose_leg_aunt_duck_leg_20260613",
+  "source_task_id": "3fd25ded-c70d-43b2-9a62-976a22d80482",
+  "query": "帮我分析一下“鹅腿阿“被举报的舆情事件",
+  "captured_from": {
+    "sandbox_dir": "sandbox/3fd25ded-c70d-43b2-9a62-976a22d80482",
+    "source_report_html": "结果文件/report_20260613_005010.html",
+    "golden_report_html": "结果文件/report_revised_weibo_aisearch_20260613_130442.html",
+    "golden_report_meta": "结果文件/report_meta_revised_weibo_aisearch_20260613_130442.json",
+    "manual_reference": "用户提供的微博智搜结果摘要，已吸收为事实链但不在报告正文暴露来源过程",
+    "process_dir": "过程文件"
+  },
+  "captured_at": "2026-06-14",
+  "notes": [
+    "该案例用于回归：外部/人工补充材料应进入事实链和时间线，但最终报告不得出现“智搜摘要显示”“用户提供”“过程文件/数据来源”等后台过程痕迹。",
+    "最终报告将阶段修订为衰退期：6月10日峰值后，6月11日监管通报介入、6月12日声量继续回落。",
+    "关键时间线必须实际渲染为 6月5日国贸举报、6月9日群公告承认鸭腿、6月10日媒体/家属确认、6月11日监管核查、6月12日平台/高校/维权外溢，而不是只在分析结论里口头提到。",
+    "处置建议必须按主体拆分，覆盖鹅腿阿姨及家属、市场监管部门、北大等高校主体、平台/代理、消费者/学生群体。"
+  ],
+  "verification": {
+    "report_process_leakage_check": "rg 智搜|摘要|聚合|用户提供|过程文件|数据来源|参考 report.html returned no hits after final edit",
+    "timeline_json_check": "REPORT_DATA.timeline contains 5 nodes from 2026-06-05 to 2026-06-12",
+    "harness_scorecard_status": "passed"
+  }
+}

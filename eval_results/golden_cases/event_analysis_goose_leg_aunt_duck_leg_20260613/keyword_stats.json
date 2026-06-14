@@ -1,0 +1,808 @@
+{
+  "content_columns": [
+    "内容"
+  ],
+  "top_keywords": [
+    {
+      "word": "阿姨",
+      "count": 5334
+    },
+    {
+      "word": "学生",
+      "count": 1131
+    },
+    {
+      "word": "消费者",
+      "count": 788
+    },
+    {
+      "word": "陈秀凤",
+      "count": 652
+    },
+    {
+      "word": "售卖",
+      "count": 593
+    },
+    {
+      "word": "举报",
+      "count": 503
+    },
+    {
+      "word": "欺诈",
+      "count": 492
+    },
+    {
+      "word": "事件",
+      "count": 472
+    },
+    {
+      "word": "网友",
+      "count": 423
+    },
+    {
+      "word": "相关",
+      "count": 420
+    },
+    {
+      "word": "高校",
+      "count": 419
+    },
+    {
+      "word": "大学生",
+      "count": 417
+    },
+    {
+      "word": "北京",
+      "count": 407
+    },
+    {
+      "word": "信任",
+      "count": 397
+    },
+    {
+      "word": "成本",
+      "count": 389
+    },
+    {
+      "word": "食材",
+      "count": 357
+    },
+    {
+      "word": "调查",
+      "count": 342
+    },
+    {
+      "word": "冒充",
+      "count": 340
+    },
+    {
+      "word": "市场",
+      "count": 340
+    },
+    {
+      "word": "学子",
+      "count": 340
+    },
+    {
+      "word": "发绿",
+      "count": 336
+    },
+    {
+      "word": "视频",
+      "count": 331
+    },
+    {
+      "word": "承认",
+      "count": 318
+    },
+    {
+      "word": "经营",
+      "count": 314
+    },
+    {
+      "word": "团购",
+      "count": 301
+    },
+    {
+      "word": "走红",
+      "count": 300
+    },
+    {
+      "word": "诚信",
+      "count": 300
+    },
+    {
+      "word": "原材料",
+      "count": 285
+    },
+    {
+      "word": "发现",
+      "count": 283
+    },
+    {
+      "word": "价格",
+      "count": 274
+    },
+    {
+      "word": "网红",
+      "count": 272
+    },
+    {
+      "word": "引发",
+      "count": 269
+    },
+    {
+      "word": "翻车",
+      "count": 268
+    },
+    {
+      "word": "销售",
+      "count": 267
+    },
+    {
+      "word": "消费",
+      "count": 267
+    },
+    {
+      "word": "记者",
+      "count": 266
+    },
+    {
+      "word": "质疑",
+      "count": 264
+    },
+    {
+      "word": "儿子",
+      "count": 260
+    },
+    {
+      "word": "确实",
+      "count": 258
+    },
+    {
+      "word": "同学",
+      "count": 256
+    },
+    {
+      "word": "商标",
+      "count": 249
+    },
+    {
+      "word": "回应",
+      "count": 246
+    },
+    {
+      "word": "部门",
+      "count": 244
+    },
+    {
+      "word": "情怀",
+      "count": 236
+    },
+    {
+      "word": "新闻",
+      "count": 236
+    },
+    {
+      "word": "平台",
+      "count": 224
+    },
+    {
+      "word": "配合",
+      "count": 223
+    },
+    {
+      "word": "微信",
+      "count": 222
+    },
+    {
+      "word": "截图",
+      "count": 220
+    },
+    {
+      "word": "鸭腿",
+      "count": 219
+    },
+    {
+      "word": "清华",
+      "count": 210
+    },
+    {
+      "word": "摊主",
+      "count": 208
+    },
+    {
+      "word": "摆摊",
+      "count": 207
+    },
+    {
+      "word": "真鹅",
+      "count": 206
+    },
+    {
+      "word": "食品",
+      "count": 203
+    },
+    {
+      "word": "宣传",
+      "count": 201
+    },
+    {
+      "word": "腌制",
+      "count": 196
+    },
+    {
+      "word": "CBD",
+      "count": 196
+    },
+    {
+      "word": "流量",
+      "count": 196
+    },
+    {
+      "word": "烤鹅",
+      "count": 188
+    },
+    {
+      "word": "朝阳",
+      "count": 185
+    },
+    {
+      "word": "介入",
+      "count": 183
+    },
+    {
+      "word": "显示",
+      "count": 180
+    },
+    {
+      "word": "微博",
+      "count": 179
+    },
+    {
+      "word": "排队",
+      "count": 178
+    },
+    {
+      "word": "顾客",
+      "count": 178
+    },
+    {
+      "word": "上班族",
+      "count": 176
+    },
+    {
+      "word": "发布",
+      "count": 176
+    },
+    {
+      "word": "生意",
+      "count": 175
+    },
+    {
+      "word": "良心",
+      "count": 174
+    },
+    {
+      "word": "商家",
+      "count": 174
+    },
+    {
+      "word": "AI",
+      "count": 174
+    },
+    {
+      "word": "变质",
+      "count": 173
+    },
+    {
+      "word": "监管部门",
+      "count": 169
+    },
+    {
+      "word": "接受",
+      "count": 168
+    },
+    {
+      "word": "工作",
+      "count": 168
+    },
+    {
+      "word": "绿色",
+      "count": 167
+    },
+    {
+      "word": "公告",
+      "count": 164
+    },
+    {
+      "word": "社会",
+      "count": 164
+    },
+    {
+      "word": "媒体",
+      "count": 162
+    },
+    {
+      "word": "分析",
+      "count": 161
+    },
+    {
+      "word": "鹅肉",
+      "count": 161
+    },
+    {
+      "word": "清北",
+      "count": 156
+    },
+    {
+      "word": "不吃",
+      "count": 155
+    },
+    {
+      "word": "僵尸",
+      "count": 154
+    },
+    {
+      "word": "产品",
+      "count": 153
+    },
+    {
+      "word": "招牌",
+      "count": 153
+    },
+    {
+      "word": "后续",
+      "count": 153
+    },
+    {
+      "word": "北京大学",
+      "count": 152
+    },
+    {
+      "word": "烧烤",
+      "count": 152
+    },
+    {
+      "word": "欺骗",
+      "count": 151
+    },
+    {
+      "word": "信息",
+      "count": 151
+    },
+    {
+      "word": "商品",
+      "count": 148
+    },
+    {
+      "word": "核心",
+      "count": 147
+    },
+    {
+      "word": "舆论",
+      "count": 146
+    },
+    {
+      "word": "律师",
+      "count": 146
+    },
+    {
+      "word": "虚假",
+      "count": 145
+    },
+    {
+      "word": "肉质",
+      "count": 144
+    },
+    {
+      "word": "群里",
+      "count": 143
+    },
+    {
+      "word": "时间",
+      "count": 143
+    },
+    {
+      "word": "争议",
+      "count": 142
+    },
+    {
+      "word": "售价",
+      "count": 141
+    },
+    {
+      "word": "海淀",
+      "count": 141
+    },
+    {
+      "word": "群众",
+      "count": 139
+    },
+    {
+      "word": "用鸭",
+      "count": 139
+    },
+    {
+      "word": "鸭肉",
+      "count": 139
+    },
+    {
+      "word": "生活",
+      "count": 138
+    },
+    {
+      "word": "涉嫌",
+      "count": 138
+    },
+    {
+      "word": "食堂",
+      "count": 137
+    },
+    {
+      "word": "法律",
+      "count": 136
+    },
+    {
+      "word": "实为",
+      "count": 136
+    },
+    {
+      "word": "网络",
+      "count": 135
+    },
+    {
+      "word": "误导",
+      "count": 135
+    },
+    {
+      "word": "不到",
+      "count": 134
+    },
+    {
+      "word": "金额",
+      "count": 133
+    },
+    {
+      "word": "烤腿",
+      "count": 133
+    },
+    {
+      "word": "解释",
+      "count": 130
+    },
+    {
+      "word": "广东",
+      "count": 130
+    },
+    {
+      "word": "利润",
+      "count": 129
+    },
+    {
+      "word": "底线",
+      "count": 129
+    },
+    {
+      "word": "故事",
+      "count": 128
+    },
+    {
+      "word": "学校",
+      "count": 128
+    },
+    {
+      "word": "关注",
+      "count": 127
+    },
+    {
+      "word": "新闻记者",
+      "count": 127
+    },
+    {
+      "word": "精英",
+      "count": 126
+    },
+    {
+      "word": "红星",
+      "count": 126
+    },
+    {
+      "word": "原料",
+      "count": 124
+    },
+    {
+      "word": "注册",
+      "count": 124
+    },
+    {
+      "word": "希望",
+      "count": 124
+    },
+    {
+      "word": "摊贩",
+      "count": 122
+    },
+    {
+      "word": "味道",
+      "count": 122
+    },
+    {
+      "word": "名字",
+      "count": 121
+    },
+    {
+      "word": "全网",
+      "count": 120
+    },
+    {
+      "word": "公开",
+      "count": 118
+    },
+    {
+      "word": "清华北大",
+      "count": 118
+    },
+    {
+      "word": "东西",
+      "count": 117
+    },
+    {
+      "word": "购买",
+      "count": 116
+    },
+    {
+      "word": "商业",
+      "count": 116
+    },
+    {
+      "word": "情况",
+      "count": 116
+    },
+    {
+      "word": "曝光",
+      "count": 115
+    },
+    {
+      "word": "规则",
+      "count": 115
+    },
+    {
+      "word": "采访",
+      "count": 114
+    },
+    {
+      "word": "告诉",
+      "count": 113
+    },
+    {
+      "word": "话题",
+      "count": 111
+    },
+    {
+      "word": "水果",
+      "count": 111
+    },
+    {
+      "word": "海淀区",
+      "count": 110
+    },
+    {
+      "word": "烟火",
+      "count": 110
+    },
+    {
+      "word": "报道",
+      "count": 108
+    },
+    {
+      "word": "分享",
+      "count": 108
+    },
+    {
+      "word": "孩子",
+      "count": 107
+    },
+    {
+      "word": "官方",
+      "count": 107
+    },
+    {
+      "word": "登上",
+      "count": 106
+    },
+    {
+      "word": "校园",
+      "count": 105
+    },
+    {
+      "word": "事情",
+      "count": 104
+    },
+    {
+      "word": "下单",
+      "count": 104
+    },
+    {
+      "word": "称呼",
+      "count": 102
+    },
+    {
+      "word": "选择",
+      "count": 102
+    },
+    {
+      "word": "面对",
+      "count": 100
+    },
+    {
+      "word": "说法",
+      "count": 100
+    },
+    {
+      "word": "崩塌",
+      "count": 98
+    },
+    {
+      "word": "块钱",
+      "count": 98
+    },
+    {
+      "word": "定价",
+      "count": 95
+    },
+    {
+      "word": "核查",
+      "count": 95
+    },
+    {
+      "word": "集体",
+      "count": 95
+    },
+    {
+      "word": "标注",
+      "count": 94
+    },
+    {
+      "word": "丈夫",
+      "count": 93
+    },
+    {
+      "word": "热议",
+      "count": 93
+    },
+    {
+      "word": "冷冻",
+      "count": 92
+    },
+    {
+      "word": "烤制",
+      "count": 92
+    },
+    {
+      "word": "家人",
+      "count": 92
+    },
+    {
+      "word": "账号",
+      "count": 92
+    },
+    {
+      "word": "好吃",
+      "count": 91
+    },
+    {
+      "word": "货源",
+      "count": 90
+    },
+    {
+      "word": "支持",
+      "count": 90
+    },
+    {
+      "word": "拓展",
+      "count": 89
+    },
+    {
+      "word": "公众",
+      "count": 89
+    },
+    {
+      "word": "经营者",
+      "count": 89
+    },
+    {
+      "word": "果蔬汁",
+      "count": 88
+    },
+    {
+      "word": "接龙",
+      "count": 88
+    },
+    {
+      "word": "善意",
+      "count": 88
+    },
+    {
+      "word": "群体",
+      "count": 87
+    },
+    {
+      "word": "指出",
+      "count": 87
+    },
+    {
+      "word": "爆火",
+      "count": 87
+    },
+    {
+      "word": "地方",
+      "count": 87
+    },
+    {
+      "word": "买到",
+      "count": 86
+    },
+    {
+      "word": "属实",
+      "count": 86
+    },
+    {
+      "word": "评论",
+      "count": 86
+    },
+    {
+      "word": "SKILL",
+      "count": 86
+    },
+    {
+      "word": "上班",
+      "count": 85
+    },
+    {
+      "word": "加工",
+      "count": 85
+    },
+    {
+      "word": "美食",
+      "count": 85
+    },
+    {
+      "word": "简单",
+      "count": 85
+    },
+    {
+      "word": "陈女士",
+      "count": 85
+    },
+    {
+      "word": "朝阳区",
+      "count": 84
+    },
+    {
+      "word": "告知",
+      "count": 83
+    },
+    {
+      "word": "便宜",
+      "count": 83
+    },
+    {
+      "word": "模糊",
+      "count": 82
+    },
+    {
+      "word": "原因",
+      "count": 82
+    },
+    {
+      "word": "只能",
+      "count": 82
+    },
+    {
+      "word": "判断",
+      "count": 82
+    }
+  ],
+  "total_rows": 1788
+}

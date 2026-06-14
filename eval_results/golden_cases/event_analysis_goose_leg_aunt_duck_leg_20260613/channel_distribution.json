@@ -1,0 +1,24 @@
+{
+  "total_count": 1788,
+  "items": [
+    {
+      "platform": "微博",
+      "count": 1461,
+      "percentage": 81.71
+    },
+    {
+      "platform": "自媒体号",
+      "count": 282,
+      "percentage": 15.77
+    },
+    {
+      "platform": "微信",
+      "count": 45,
+      "percentage": 2.52
+    }
+  ],
+  "chart_type": "pie",
+  "mermaid_pie": "pie title 各渠道声量占比（按采集条数）\n    \"微博\" : 1461\n    \"自媒体号\" : 282\n    \"微信\" : 45",
+  "created_at": "2026-06-13 00:46:30.710185",
+  "calculation_source": "csv_groupby_platform"
+}

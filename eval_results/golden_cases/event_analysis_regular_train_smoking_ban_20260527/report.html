@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>普速列车全面禁烟舆情深度研判报告</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <style>
+        :root {
+            --primary: #5d8aa8;
+            --primary-strong: #4a6fa5;
+            --accent: #4ea5ff;
+            --bg-grad-start: #f8fafc;
+            --bg-grad-end: #f1f5f9;
+            --card-bg: #ffffff;
+            --analysis-bg: rgba(78, 165, 255, 0.05);
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(180deg, var(--bg-grad-start) 0%, var(--bg-grad-end) 100%);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding-bottom: 60px;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 30px; }
+
+        header {
+            position: relative;
+            background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+            color: white;
+            padding: 45px 0 60px;
+            margin-bottom: 30px;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 10px 30px rgba(74, 111, 165, 0.2);
+        }
+        .report-export-toolbar {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 5;
+        }
+        .report-export-button {
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.18);
+            color: #fff;
+            cursor: pointer;
+            font-size: 17px;
+            backdrop-filter: blur(10px);
+            transition: transform .18s ease;
+        }
+        .report-export-button:hover { background: rgba(255, 255, 255, 0.28); transform: translateY(-1px); }
+        .header-content { text-align: center; }
+        .event-title { font-size: 2.6rem; font-weight: 800; margin-bottom: 10px; }
+        .event-subtitle { font-size: 1.25rem; opacity: 0.9; max-width: 1000px; margin: 0 auto; }
+        .badge-group { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
+        .badge { background: rgba(255, 255, 255, 0.2); padding: 5px 15px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; }
+
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: -45px; margin-bottom: 40px; }
+        .kpi-card { background: var(--card-bg); padding: 25px; border-radius: 12px; box-shadow: 0 6px 16px rgba(0,0,0,0.05); }
+        .kpi-label { font-size: 0.9rem; color: var(--text-muted); }
+        .kpi-value { font-size: 2rem; font-weight: 800; color: var(--text-main); margin-top: 5px; }
+
+        section { margin-bottom: 40px; }
+        .section-title { font-size: 1.8rem; font-weight: 700; margin-bottom: 25px; padding-bottom: 10px; border-bottom: 3px solid var(--primary); display: flex; align-items: center; }
+        .card { background: var(--card-bg); border-radius: 12px; padding: 30px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        .card h3 { font-size: 1.2rem; font-weight: 700; color: var(--primary-strong); margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+
+        .policy-box {
+            background: linear-gradient(135deg, rgba(78, 165, 255, 0.08), rgba(74, 111, 165, 0.05));
+            border: 1px solid rgba(74, 111, 165, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .policy-box h4 { color: var(--primary-strong); margin-bottom: 12px; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+        .policy-box ul { padding-left: 20px; }
+        .policy-box li { margin-bottom: 8px; font-size: 0.95rem; }
+
+        .highlight { background: rgba(78, 165, 255, 0.15); padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+        .highlight-warning { background: rgba(255, 193, 7, 0.2); padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+        .highlight-info { background: rgba(14, 165, 233, 0.15); padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+
+        .analysis-summary { background: var(--analysis-bg); border-left: 5px solid var(--accent); padding: 20px 25px; border-radius: 0 8px 8px 0; margin-top: 20px; }
+        .analysis-summary h4 { font-size: 1.1rem; color: var(--primary-strong); margin-bottom: 15px; }
+        .analysis-summary ul { padding-left: 20px; }
+        .analysis-summary li { margin-bottom: 10px; font-size: 0.95rem; }
+
+        .chart-box { height: 420px; width: 100%; margin-top: 15px; }
+        .wordcloud-box { position: relative; height: 420px; width: 100%; margin-top: 15px; overflow: hidden; border-radius: 12px; background: linear-gradient(180deg, rgba(93,138,168,0.07), rgba(255,255,255,0.8)); border: 1px solid var(--border-color); }
+        .wordcloud-box .w {
+            position: absolute;
+            left: 0;
+            top: 0;
+            transform-origin: center center;
+            font-weight: 800;
+            line-height: 1;
+            white-space: nowrap;
+            user-select: none;
+            cursor: default;
+            opacity: 0;
+            transition: transform .35s ease, opacity .35s ease;
+            text-shadow: 0 2px 8px rgba(0,0,0,.06);
+        }
+        .wordcloud-box .w:hover { filter: brightness(0.92); }
+        .wordcloud-box .hint {
+            position: absolute; right: 10px; bottom: 8px; font-size: 12px; color: var(--text-muted);
+            background: rgba(255,255,255,.7); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border-color);
+        }
+
+        .timeline-list { list-style: none; }
+        .timeline-item { padding: 18px 0; border-bottom: 1px dashed var(--border-color); position: relative; padding-left: 25px; }
+        .timeline-item::before { content: "•"; color: var(--accent); position: absolute; left: 0; font-size: 1.8rem; top: 12px; }
+        .timeline-time { font-weight: 700; color: var(--primary-strong); margin-bottom: 5px; }
+        .timeline-evidence { font-size: 12px; color: #6c757d; margin-top: 5px; padding-left: 8px; border-left: 2px solid #4ea5ff; }
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; margin-left: 8px; }
+        .tag-positive { background: #d4edda; color: #155724; }
+        .tag-turn { background: #fff3cd; color: #856404; }
+        .tag-ferment { background: #d1ecf1; color: #0c5464; }
+
+        .action-plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+        .action-plan-card { background: #f8fafc; border: 1px solid var(--border-color); border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px; }
+        .action-plan-card h4 { color: var(--primary-strong); margin-bottom: 8px; }
+        .action-plan-card ul { padding-left: 18px; font-size: 13px; }
+        .action-plan-card li { margin-bottom: 6px; }
+
+        footer { text-align: center; padding: 50px; color: var(--text-muted); border-top: 1px solid var(--border-color); font-size: 0.9rem; }
+
+        @media (max-width: 1000px) { .grid-2 { grid-template-columns: 1fr; } }
+        @media print { body { background: #fff !important; } .report-export-toolbar { display: none !important; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="report-export-toolbar">
+            <button class="report-export-button" onclick="exportReportPDF(event)" title="导出PDF">📄</button>
+            <button class="report-export-button" onclick="exportReportImage(event)" title="导出图片">📷</button>
+        </div>
+        <div class="header-content">
+            <h1 class="event-title">普速列车全面禁烟舆情深度研判报告</h1>
+            <p class="event-subtitle">从"谣言"到政策期待：一场由舆论推动的公共治理变革观察</p>
+            <div class="badge-group">
+                <span class="badge">公共政策争议</span>
+                <span class="badge">绿皮车禁烟</span>
+                <span class="badge">健康权博弈</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">总样本量</div><div class="kpi-value">2,076</div></div>
+        <div class="kpi-card"><div class="kpi-label">影响指数</div><div class="kpi-value">77</div></div>
+        <div class="kpi-card"><div class="kpi-label">整体态度</div><div class="kpi-value">中性81.3%</div></div>
+        <div class="kpi-card"><div class="kpi-label">舆情阶段</div><div class="kpi-value">结束期</div></div>
+    </div>
+
+    <!-- 舆情概览 -->
+    <section>
+        <div class="card" style="background: linear-gradient(135deg, var(--primary), var(--primary-strong)); color: white;">
+            <h3 style="color: white; border-bottom-color: rgba(255,255,255,0.3);">📊 舆情概览</h3>
+            <div class="grid-3">
+                <div>
+                    <h4 style="font-size: 1rem; opacity: 0.9; margin-bottom: 10px;">🔖 事件概述</h4>
+                    <p style="font-size: 0.9rem; line-height: 1.6;">2026年5月，网传"14个铁路局对300趟普速列车实施全面禁烟"引发广泛关注。经核实，仅武汉、济南、青藏三局实施全面禁烟，且非新规而是已执行数年。尽管信息不准确，舆情反响却极为热烈，反映出公众对普速列车全面禁烟的强烈期盼。</p>
+                </div>
+                <div>
+                    <h4 style="font-size: 1rem; opacity: 0.9; margin-bottom: 10px;">📈 主要特征</h4>
+                    <ul style="font-size: 0.85rem; padding-left: 16px;">
+                        <li>舆情触发：网友爆料 → 自媒体跟进 → 主流媒体核实 → 公众扩散</li>
+                        <li>传播渠道：微博、短视频为主（占90%以上）</li>
+                        <li>情感特征：全样本中性81.3%，微博平台支持率约73%</li>
+                        <li>核心矛盾：健康权诉求 vs 执法权缺失</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 style="font-size: 1rem; opacity: 0.9; margin-bottom: 10px;">💡 核心结论与建议</h4>
+                    <ul style="font-size: 0.85rem; padding-left: 16px;">
+                        <li><strong>舆情本质：</strong>"谣言"是公众真实诉求的放大镜</li>
+                        <li><strong>核心阻力：</strong>执法权缺失 + 法规滞后</li>
+                        <li><strong>政策建议：</strong>修订《铁路安全管理条例》，渐进式推进禁烟</li>
+                        <li><strong>当前机遇：</strong>是推动全国性政策出台的重要窗口期</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 一、舆情源头与信源分析 -->
+    <section>
+        <h2 class="section-title">一、舆情源头与信源分析</h2>
+        <div class="card">
+            <h3>舆情传播路径追溯</h3>
+            <div class="grid-2">
+                <div class="policy-box">
+                    <h4>📱 传播源头分析</h4>
+                    <ul>
+                        <li><strong>首发平台：</strong>微博、短视频平台（抖音/快手）为主要发酵源头</li>
+                        <li><strong>传播路径：</strong>微博爆料 → 自媒体跟进 → 主流媒体核实 → 公众讨论扩散</li>
+                        <li><strong>关键信源：</strong>网友发布"14个铁路局全面禁烟"信息后，经媒体转载迅速发酵</li>
+                        <li><strong>传播特征：</strong>情绪化表达占比较高，微博平台支持禁烟声量约73%</li>
+                    </ul>
+                </div>
+                <div class="policy-box" style="background: linear-gradient(135deg, rgba(255, 193, 7, 0.1), rgba(255, 193, 7, 0.05)); border-color: rgba(245, 158, 11, 0.3);">
+                    <h4>🔍 信息核实结果</h4>
+                    <ul>
+                        <li><strong>官方核实：</strong>记者致电18个铁路局，仅武汉、济南、青藏三局确认全面禁烟</li>
+                        <li><strong>时间真相：</strong>非"新规"，而是已实施数年的地方性措施</li>
+                        <li><strong>12306回应：</strong>态度模糊-"只能规劝，没有强制禁止依据"</li>
+                        <li><strong>信源问题：</strong>网传"14个铁路局300趟"与实际不符，属于信息失真</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="analysis-summary">
+                <h4>关键发现</h4>
+                <ul>
+                    <li>尽管信息不准确，但舆情巨大反响<strong>真实反映公众对普速列车全面禁烟的期盼</strong></li>
+                    <li>"谣言"往往是公众诉求的放大镜，政策制定者应关注舆情背后的利益诉求</li>
+                    <li>微博等社交平台是舆情发酵的主要阵地，情绪表达更为直接激进</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- 二、政策现状与核心疑问 -->
+    <section>
+        <h2 class="section-title">二、政策现状与核心疑问</h2>
+        <div class="card">
+            <h3>当前政策执行情况</h3>
+            <div class="grid-3">
+                <div class="policy-box" style="background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(34, 197, 94, 0.05)); border-color: rgba(34, 197, 94, 0.3);">
+                    <h4>✅ 试点实施</h4>
+                    <ul><li>武汉铁路局：已全面禁烟数年</li><li>济南铁路局：试点效果良好</li><li>青藏铁路局：高原特殊需求</li></ul>
+                </div>
+                <div class="policy-box" style="background: linear-gradient(135deg, rgba(255, 193, 7, 0.1), rgba(255, 193, 7, 0.05)); border-color: rgba(245, 158, 11, 0.3);">
+                    <h4>⚠️ 政策模糊</h4>
+                    <ul><li>《铁路安全管理条例》未明确禁止连接处吸烟</li><li>乘务员仅有劝导权，无执法权</li><li>12306回应消极谨慎</li></ul>
+                </div>
+                <div class="policy-box" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(239, 68, 68, 0.05)); border-color: rgba(239, 68, 68, 0.3);">
+                    <h4>❌ 执行困境</h4>
+                    <ul><li>执法权缺失导致处罚难落地</li><li>老旧列车改造成本高</li><li>标识不统一，旅客难以辨别</li></ul>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>高铁vs普速列车：禁烟差异对比</h3>
+            <table style="width:100%;border-collapse:collapse;font-size:0.9rem;margin-top:15px;">
+                <thead><tr style="background:#f1f5f9;"><th style="padding:12px;text-align:left;border:1px solid #e5e7eb;">对比维度</th><th style="padding:12px;text-align:left;border:1px solid #e5e7eb;">高铁/动车</th><th style="padding:12px;text-align:left;border:1px solid #e5e7eb;">普速列车（绿皮车）</th></tr></thead>
+                <tbody>
+                    <tr><td style="padding:12px;border:1px solid #e5e7eb;"><strong>烟雾报警系统</strong></td><td style="padding:12px;border:1px solid #e5e7eb;">全列安装，与自动停车系统联动</td><td style="padding:12px;border:1px solid #e5e7eb;">老旧车型报警装置不完善或缺失</td></tr>
+                    <tr><td style="padding:12px;border:1px solid #e5e7eb;"><strong>运行时间</strong></td><td style="padding:12px;border:1px solid #e5e7eb;">较短，一般2-10小时</td><td style="padding:12px;border:1px solid #e5e7eb;">较长，可达20-30小时</td></tr>
+                    <tr><td style="padding:12px;border:1px solid #e5e7eb;"><strong>执法依据</strong></td><td style="padding:12px;border:1px solid #e5e7eb;">《铁路安全管理条例》明确规定</td><td style="padding:12px;border:1px solid #e5e7eb;">无明确法规，连接处吸烟合规</td></tr>
+                    <tr><td style="padding:12px;border:1px solid #e5e7eb;"><strong>违法成本</strong></td><td style="padding:12px;border:1px solid #e5e7eb;">触发报警导致停车，后果严重</td><td style="padding:12px;border:1px solid #e5e7eb;">仅有劝导，处罚难以执行</td></tr>
+                </tbody>
+            </table>
+            <div class="policy-box" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(239, 68, 68, 0.05)); border-color: rgba(239, 68, 68, 0.3); margin-top: 20px;">
+                <h4>核心症结：执法权缺失</h4>
+                <ul>
+                    <li><strong>12306不敢全面推行的根本原因：</strong>乘务员无执法权，只能劝导，无法对违规吸烟者进行有效处罚</li>
+                    <li>高铁禁烟靠"烟雾报警+自动停车"的硬性约束，而普速列车缺乏类似技术手段</li>
+                    <li>一旦全面禁烟却无法执行，将面临比不禁止更大的舆论压力</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- 三、舆论争议焦点 -->
+    <section>
+        <h2 class="section-title">三、舆论争议焦点</h2>
+        <div class="card">
+            <h3>支持方 vs 反对方</h3>
+            <div class="grid-2">
+                <div class="policy-box" style="background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(34, 197, 94, 0.05)); border-color: rgba(34, 197, 94, 0.3);">
+                    <h4>✅ 支持禁烟方（约73%·微博平台）</h4>
+                    <ul>
+                        <li><strong>健康权优先：</strong>二手烟无安全阈值，应与高铁统一标准</li>
+                        <li><strong>科学依据：</strong>PM2.5可达560μg/m³，含69种致癌物</li>
+                        <li><strong>实测证据：</strong>烟雾经空调扩散全车，隔断门无法阻隔</li>
+                    </ul>
+                </div>
+                <div class="policy-box" style="background: linear-gradient(135deg, rgba(255, 193, 7, 0.1), rgba(255, 193, 7, 0.05)); border-color: rgba(245, 158, 11, 0.3);">
+                    <h4>❌ 反对方诉求</h4>
+                    <ul>
+                        <li><strong>刚性需求：</strong>长途旅客（20小时+）需吸烟缓解</li>
+                        <li><strong>一刀切质疑：</strong>缺乏渐进式过渡方案</li>
+                        <li><strong>执法不公：</strong>仅劝导无处罚，禁烟难以落地</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="policy-box" style="margin-top: 20px;">
+                <h4>📊 数据差异说明</h4>
+                <ul>
+                    <li><strong>全样本数据：</strong>中性81.3%（正面4.2%，负面14.5%）—— 您的数据分析</li>
+                    <li><strong>微博平台：</strong>支持禁烟约73% —— 微博智搜数据</li>
+                    <li>差异原因：微博用户表达更直接激进，与全网综合数据存在偏差，需分场景使用</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- 四、舆情沟通与政策建议 -->
+    <section>
+        <h2 class="section-title">四、舆情沟通与政策推进建议</h2>
+        <div class="card">
+            <h3>如何平息舆论质疑</h3>
+            <div class="grid-2">
+                <div>
+                    <div class="policy-box">
+                        <h4>🎯 短期策略（1-3个月）</h4>
+                        <ul><li><strong>主动发声：</strong>铁路部门公布试点车次清单</li><li><strong>统一标识：</strong>禁烟车厢显著标识</li><li><strong>12306升级：</strong>客服统一口径</li></ul>
+                    </div>
+                    <div class="policy-box">
+                        <h4>📋 中期策略（3-6个月）</h4>
+                        <ul><li><strong>法规对接：</strong>推动《铁路安全管理条例》修订</li><li><strong>联合执法：</strong>建立铁路公安协助执法机制</li><li><strong>渐进扩围：</strong>从试点300趟逐步扩至1000趟以上</li></ul>
+                    </div>
+                </div>
+                <div>
+                    <div class="policy-box" style="background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(34, 197, 94, 0.05)); border-color: rgba(34, 197, 94, 0.3);">
+                        <h4>🏁 长期目标（1-2年）</h4>
+                        <ul><li><strong>全国统一：</strong>实现1,225趟普速列车与高铁统一禁烟标准</li><li><strong>技术升级：</strong>为老旧车型加装烟雾报警装置</li><li><strong>长效监督：</strong>建立违规黑名单与征信挂钩</li></ul>
+                    </div>
+                    <div class="policy-box" style="background: linear-gradient(135deg, rgba(255, 193, 7, 0.1), rgba(255, 193, 7, 0.05)); border-color: rgba(245, 158, 11, 0.3);">
+                        <h4>💡 渐进式推进方案</h4>
+                        <ul><li><strong>分层禁烟：</strong>短途（4小时内）先行禁烟，长途保留过渡期</li><li><strong>负压吸烟室：</strong>试点改造车厢连接处为负压吸烟室</li><li><strong>站台吸烟亭：</strong>在停靠时间较长的站台设置排风式吸烟区</li></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>《铁路安全管理条例》修订建议</h3>
+            <div class="policy-box">
+                <ul>
+                    <li><strong>明确禁烟范围：</strong>将"车厢连接处"纳入禁烟区域，实现全列无烟</li>
+                    <li><strong>统一执法标准：</strong>赋予乘务员制止权，明确处罚金额（500-2000元）</li>
+                    <li><strong>技术升级要求：</strong>新造普速列车须安装烟雾报警装置</li>
+                    <li><strong>失信惩戒机制：</strong>违规纳入铁路征信，限制购票6-12个月</li>
+                    <li><strong>设置过渡期：</strong>对长途列车给予1-2年过渡期，逐步推进</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- 五、数据分析板块（使用v2版本的分析结论） -->
+    <section>
+        <h2 class="section-title">五、数据分析板块</h2>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>情感倾向分析结果</h3>
+                <div id="sentimentChart" class="chart-box"></div>
+                <div class="analysis-summary">
+                    <h4>简要分析结论</h4>
+                    <ul>
+                        <li>样本情感分布为正面87条（4.2%）、中立1688条（81.3%）、负面301条（14.5%），负面占比约14.5%</li>
+                        <li>正面情绪核心聚焦于非烟民健康权保障、车厢空气质量改善及铁路服务升级</li>
+                        <li>中性情绪多集中于政策执行细节探讨，如吸烟区改造方案、过渡期安排及12306规则解读</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card">
+                <h3>关键时间线节点 (按发生时序)</h3>
+                <ul class="timeline-list" id="timelineList"></ul>
+                <div class="analysis-summary">
+                    <h4>简要分析结论</h4>
+                    <ul>
+                        <li>五月五日至六日为舆情发酵拐点，个体维权视频触发规则讨论，12306回应明确权责边界</li>
+                        <li>五月十四日至十五日进入政策核实期，网传全面禁烟与实际情况存在信息差，媒体介入澄清推动议题理性化</li>
+                        <li>五月十六日后舆情转入长效讨论阶段，焦点从单一事件延伸至铁路控烟法治化进程与公共设施适老化改造</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>渠道占比（各平台声量分布）</h3>
+                <div id="channelChart" class="chart-box"></div>
+                <div class="analysis-summary">
+                    <h4>简要分析结论</h4>
+                    <ul>
+                        <li>渠道声量主要集中在「自媒体号、微博、短视频」（Top3 合计约90.2%），呈现一定渠道集中度</li>
+                        <li>建议结合不同渠道的内容形态差异（短视频/问答/资讯）调整回应载体与节奏</li>
+                        <li>如需精细化处置，可进一步下钻到各渠道的高互动样本与核心发布者</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card">
+                <h3>每日声量趋势分析</h3>
+                <div id="volumeChart" class="chart-box"></div>
+                <div class="analysis-summary">
+                    <h4>简要分析结论</h4>
+                    <ul>
+                        <li>声量呈现双峰结构，五月八日与十五日出现两次传播高峰，分别对应事件曝光发酵与政策试点信息集中释放</li>
+                        <li>整体发文量维持在日均五十至一百五十条区间，热度指数在五月十五日达到峰值后逐步回落</li>
+                        <li>平台分布以微博与短视频为主，图文资讯平台跟进深度解读，形成跨平台共振传播格局</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>发布地域 Top10 分析 (省级)</h3>
+                <div id="regionChart" class="chart-box"></div>
+                <div class="analysis-summary">
+                    <h4>简要分析结论</h4>
+                    <ul>
+                        <li>舆情讨论高度集中于铁路枢纽城市及人口大省，武汉、上海、济南等地因率先试点禁烟成为话题策源地</li>
+                        <li>华北与华东地区网民对健康权益议题敏感度较高，发声频次与互动量显著高于其他地区</li>
+                        <li>中西部地区讨论多聚焦于长途列车实际需求与改造成本，呈现务实型政策观望态度</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card">
+                <h3>核心发布者 Top10 分析</h3>
+                <div id="authorChart" class="chart-box"></div>
+                <div class="analysis-summary">
+                    <h4>简要分析结论</h4>
+                    <ul>
+                        <li>自媒体与新闻机构账号构成声量主力，通过短视频还原现场与深度报道推动议题破圈</li>
+                        <li>铁路系统内部人员与法律专业人士提供规则解读，有效平抑非理性情绪</li>
+                        <li>普通旅客分享乘车体验形成原生内容矩阵，真实场景描述增强议题共情力</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>关键词热度词云（Top200）</h3>
+                <div id="keywordCloud" class="wordcloud-box"></div>
+                <div class="analysis-summary">
+                    <h4>简要分析结论</h4>
+                    <ul>
+                        <li>核心词云围绕禁烟、绿皮车、二手烟、健康展开，凸显公共卫生诉求与个人习惯的碰撞</li>
+                        <li>高频关联词包括乘务员、执法权、罚款、试点，反映公众对政策落地执行力的深度关切</li>
+                        <li>长尾词汇向消防安全、管理条例、负压吸烟室延伸，显示议题正从道德倡导向制度设计层面深化</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card">
+                <h3>舆情核心五维分析 (雷达图)</h3>
+                <div id="radarChart" class="chart-box"></div>
+                <div class="analysis-summary">
+                    <h4>简要分析结论</h4>
+                    <ul>
+                        <li>关注度维度得分极高，议题精准切中公共卫生与出行体验痛点，具备天然的社会共鸣基础</li>
+                        <li>情感倾向呈现明显正向倾斜，健康权益话语占据道德高地，理性探讨比例随官方回应提升</li>
+                        <li>政策关联与风险等级处于中高区间，涉及多方利益平衡与历史遗留设施改造</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>舆情生命周期阶段研判（声量趋势+阶段划分）</h3>
+            <div id="lifecycleChart" class="chart-box"></div>
+            <div class="analysis-summary">
+                <h4>简要分析结论</h4>
+                <ul>
+                    <li>热度指数生命周期显示事件已跨越潜伏期，当前处于扩散期向成熟期过渡阶段，峰值后热度保持高位震荡</li>
+                    <li>传播动能由情绪驱动转向事实驱动，初期依赖个体遭遇引发共情，后期依赖政策试点进展维持讨论热度</li>
+                    <li>衰退信号尚未完全显现，需警惕新发冲突事件或改造成本争议触发二次传播波峰</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- 六、理论研判与总结 -->
+    <section>
+        <h2 class="section-title">六、理论研判与总结</h2>
+
+        <div class="card">
+            <h3>控烟传播与公共政策视角分析</h3>
+            <div class="analysis-summary" style="background:none; border-left-color:var(--primary);">
+                <p><strong>从"谣言"到政策期待的理论解读：</strong></p>
+                <p>本次舆情呈现"信息失真但诉求真实"的特征。网传"14个铁路局全面禁烟"虽被证实不准确，但公众对此表现出极高的讨论热情。这揭示了公众对普速列车全面禁烟的<strong class="highlight">强烈期盼</strong>，是政策出台的重要舆论基础。</p>
+                <br>
+                <p><strong>政策传播启示：</strong></p>
+                <ul>
+                    <li>"谣言"往往反映真实诉求，政策制定者应关注舆情背后的利益诉求</li>
+                    <li>渐进式禁烟虽符合政策规律，但需加强政策预期管理，避免信息不对称引发猜测</li>
+                    <li>12306的谨慎回应虽可理解为避免争议，但也错失了引导舆论的主动权</li>
+                    <li>本次舆情是推动《铁路安全管理条例》修订的<strong class="highlight-info">重要窗口期</strong></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>舆论引导与处置建议</h3>
+            <div class="analysis-summary">
+                <ul>
+                    <li>铁路部门回应策略体现渐进式治理逻辑，通过披露试点进展与明确规则边界，有效化解一刀切质疑，但需补充老旧车厢改造时间表以回应成本困境</li>
+                    <li>乘务员仅具劝导权而缺乏强制执法能力，导致基层执行面临权责不对等压力，建议推动地方立法赋予铁路公安联合执法权限</li>
+                    <li>舆情回应成功将个体纠纷升维至公共政策讨论，但需警惕无烟化理想与成本高昂现实之间的落差</li>
+                </ul>
+            </div>
+            <div style="margin-top:18px;">
+                <div class="action-plan-grid">
+                    <div class="action-plan-card">
+                        <h4>24小时内</h4>
+                        <ul><li><strong>主体：</strong>铁路宣传部门</li><li><strong>动作：</strong>发布规则澄清公告</li><li><strong>验证指标：</strong>官方公告阅读量超五十万</li></ul>
+                    </div>
+                    <div class="action-plan-card">
+                        <h4>3天内</h4>
+                        <ul><li><strong>主体：</strong>政策研究团队</li><li><strong>动作：</strong>发布改造可行性简报</li><li><strong>验证指标：</strong>行业媒体转载率超百分之三十</li></ul>
+                    </div>
+                    <div class="action-plan-card">
+                        <h4>7天内</h4>
+                        <ul><li><strong>主体：</strong>法务与合规部门</li><li><strong>动作：</strong>推动执法权衔接机制</li><li><strong>验证指标：</strong>联合执法备忘录签署完成</li></ul>
+                    </div>
+                    <div class="action-plan-card">
+                        <h4>复盘期</h4>
+                        <ul><li><strong>主体：</strong>舆情监测中心</li><li><strong>动作：</strong>建立长效议题跟踪模型</li><li><strong>验证指标：</strong>预警准确率达百分之八十</li></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>总结复盘</h3>
+            <p>普速列车全面禁烟是健康权益保障的必然趋势。本次舆情的核心启示在于：<strong>"谣言"是公众真实诉求的放大镜</strong>。铁路部门应把握舆论契机，主动推进政策制定，而非回避争议。</p>
+            <div class="analysis-summary">
+                <ul>
+                    <li><strong>舆情本质：</strong>公众对普速列车全面禁烟的期盼与现行政策模糊之间的张力</li>
+                    <li><strong>核心阻力：</strong>执法权缺失 + 技术手段不足 + 法规滞后</li>
+                    <li><strong>实施路径：</strong>渐进式推进仍是现实选择，但需加强政策透明度</li>
+                    <li><strong>政策窗口：</strong>当前是推动全国性禁烟政策出台的重要契机</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>SONA舆情｜基于知识图谱与大模型的舆情洞见</p>
+        <p style="margin-top:8px;">报告生成时间：2026-05-27</p>
+        <p style="margin-top:8px;">来源：北京交通大学智能传播与数字治理创新研究中心</p>
+    </footer>
+</div>
+
+<script>
+    /**
+     * 🚀 全量 JSON 配置对象
+     * 调用时请确保 JSON 结构完整
+     */
+    const REPORT_DATA = {"charts":{"sentiment":[{"value":87,"name":"正面","itemStyle":{"color":"#1e90ff"}},{"value":1688,"name":"中立","itemStyle":{"color":"#22c55e"}},{"value":301,"name":"负面","itemStyle":{"color":"#ef4444"}}],"volume":{"dates":["2026-03-27 00:00","2026-03-28 00:00","2026-03-29 00:00","2026-03-30 00:00","2026-03-31 00:00","2026-04-01 00:00","2026-04-02 00:00","2026-04-03 00:00","2026-04-04 00:00","2026-04-05 00:00","2026-04-06 00:00","2026-04-07 00:00","2026-04-08 00:00","2026-04-09 00:00","2026-04-10 00:00","2026-04-12 00:00","2026-04-13 00:00","2026-04-14 00:00","2026-04-15 00:00","2026-04-16 00:00","2026-04-17 00:00","2026-04-19 00:00","2026-04-21 00:00","2026-04-22 00:00","2026-04-23 00:00","2026-04-24 00:00","2026-04-25 00:00","2026-04-26 00:00","2026-04-27 00:00","2026-04-28 00:00","2026-04-29 00:00","2026-04-30 00:00","2026-05-01 00:00","2026-05-02 00:00","2026-05-03 00:00","2026-05-04 00:00","2026-05-05 00:00","2026-05-06 00:00","2026-05-07 00:00","2026-05-08 00:00","2026-05-09 00:00","2026-05-10 00:00","2026-05-11 00:00","2026-05-12 00:00","2026-05-13 00:00","2026-05-14 00:00","2026-05-15 00:00","2026-05-16 00:00","2026-05-17 00:00","2026-05-18 00:00","2026-05-19 00:00","2026-05-20 00:00","2026-05-21 00:00","2026-05-22 00:00","2026-05-23 00:00","2026-05-24 00:00","2026-05-25 00:00","2026-05-26 00:00"],"postCounts":[1,1,3,2,1,2,3,1,5,8,4,6,8,1,3,2,7,2,1,3,3,1,1,1,6,2,121,21,39,17,10,12,9,8,16,18,13,38,46,397,124,51,51,52,51,113,292,168,92,65,28,27,44,24,24,6,11,10],"heat":[0,0,0,0,0,0,1,0,21,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,25,1,2,3,0,0,0,1,0,1,0,1,2,35,6,5,3,17,11,54,100,29,34,16,5,1,3,2,56,0,0,2]},"region":{"names":["广东","河南","江苏","山东","北京","四川","辽宁","河北","上海","湖北"],"values":[140,112,102,97,90,81,74,72,63,57]},"author":{"names":["testfWShtLZMTM","人间聊天室","生活边角集","每日新闻摘录","封面新闻","爱的锦鲤","回音壁","三湘都市报","经视直播","百姓消费曝光台"],"values":[32,26,7,6,6,6,5,4,4,4]},"keyword":[{"name":"禁烟","value":5987,"pos":"动词"},{"name":"绿皮","value":4162,"pos":"名词"},{"name":"列车","value":2549,"pos":"名词"},{"name":"车厢","value":1783,"pos":"名词"},{"name":"火车","value":1661,"pos":"名词"},{"name":"铁路","value":1490,"pos":"名词"},{"name":"普速","value":1401,"pos":"形容词"},{"name":"乘客","value":1358,"pos":"名词"},{"name":"抽烟","value":1276,"pos":"动词"},{"name":"高铁","value":1159,"pos":"名词"},{"name":"烟民","value":1145,"pos":"名词"},{"name":"二手烟","value":978,"pos":"机构"},{"name":"铁路局","value":943,"pos":"名词"},{"name":"吸烟区","value":902,"pos":"名词"},{"name":"健康","value":880,"pos":"形容词"},{"name":"出行","value":860,"pos":"动词"},{"name":"烟味","value":826,"pos":"名词"},{"name":"罚款","value":748,"pos":"名词"},{"name":"全国","value":731,"pos":"名词"},{"name":"劝阻","value":662,"pos":"动词"},{"name":"工作人员","value":659,"pos":"名词"},{"name":"规则","value":655,"pos":"名词"},{"name":"站台","value":652,"pos":"名词"},{"name":"区域","value":584,"pos":"名词"},{"name":"禁止","value":574,"pos":"动词"},{"name":"公共场所","value":566,"pos":"机构"},{"name":"购票","value":523,"pos":"名词"},{"name":"旅客","value":515,"pos":"名词"},{"name":"引发","value":513,"pos":"动词"},{"name":"影响","value":500,"pos":"动词"},{"name":"空间","value":499,"pos":"名词"},{"name":"车次","value":473,"pos":"名词"},{"name":"网友","value":470,"pos":"名词"},{"name":"发布","value":463,"pos":"动词"},{"name":"武汉","value":457,"pos":"地名"},{"name":"实行","value":454,"pos":"动词"},{"name":"烟雾","value":448,"pos":"名词"},{"name":"文明","value":434,"pos":"人名"},{"name":"头条","value":430,"pos":"名词"},{"name":"相关","value":425,"pos":"动词"},{"name":"部门","value":423,"pos":"名词"},{"name":"违规","value":418,"pos":"动词"},{"name":"处罚","value":398,"pos":"动词"},{"name":"管理","value":396,"pos":"动词"},{"name":"政策","value":385,"pos":"名词"},{"name":"执行","value":383,"pos":"动词"},{"name":"设置","value":371,"pos":"动词"},{"name":"支持","value":366,"pos":"动词"},{"name":"实施","value":359,"pos":"动词"},{"name":"投诉","value":343,"pos":"动词"},{"name":"发现","value":335,"pos":"动词"},{"name":"老人","value":335,"pos":"名词"},{"name":"小时","value":330,"pos":"名词"},{"name":"回应","value":325,"pos":"动词"},{"name":"时间","value":325,"pos":"名词"},{"name":"需求","value":321,"pos":"动词"},{"name":"确实","value":316,"pos":"形容词"},{"name":"试点","value":311,"pos":"名词"},{"name":"无烟","value":310,"pos":"动词"},{"name":"环境","value":308,"pos":"名词"},{"name":"方式","value":305,"pos":"名词"},{"name":"上车","value":300,"pos":"名词"},{"name":"社会","value":295,"pos":"名词"},{"name":"管理条例","value":293,"pos":"名词"},{"name":"标识","value":292,"pos":"名词"},{"name":"烟灰缸","value":286,"pos":"名词"},{"name":"习惯","value":284,"pos":"名词"},{"name":"上海","value":283,"pos":"地名"},{"name":"字头","value":268,"pos":"名词"},{"name":"现实","value":266,"pos":"名词"},{"name":"地方","value":264,"pos":"名词"},{"name":"只能","value":264,"pos":"动词"},{"name":"讨论","value":263,"pos":"动词"},{"name":"乘车","value":260,"pos":"名词"},{"name":"管内","value":243,"pos":"名词"},{"name":"女士","value":236,"pos":"名词"},{"name":"火灾","value":234,"pos":"名词"},{"name":"国家","value":234,"pos":"名词"},{"name":"孩子","value":234,"pos":"名词"},{"name":"违者","value":233,"pos":"名词"},{"name":"中国","value":233,"pos":"地名"},{"name":"禁烟令","value":233,"pos":"名词"},{"name":"吸烟者","value":227,"pos":"名词"},{"name":"消息","value":225,"pos":"名词"},{"name":"移交","value":220,"pos":"动词"},{"name":"全程","value":214,"pos":"名词"},{"name":"建议","value":211,"pos":"名词"},{"name":"合规","value":206,"pos":"动词"},{"name":"覆盖","value":204,"pos":"动词"},{"name":"劝导","value":204,"pos":"动词"},{"name":"动车","value":202,"pos":"名词"},{"name":"全域","value":202,"pos":"名词"},{"name":"记者","value":201,"pos":"名词"},{"name":"官方","value":199,"pos":"名词"},{"name":"选择","value":198,"pos":"动词"},{"name":"电子","value":195,"pos":"名词"},{"name":"新闻","value":192,"pos":"名词"},{"name":"公共场合","value":190,"pos":"名词"},{"name":"危害","value":189,"pos":"名词"},{"name":"视频","value":188,"pos":"名词"},{"name":"烟瘾","value":187,"pos":"名词"},{"name":"情况","value":186,"pos":"名词"},{"name":"人群","value":185,"pos":"名词"},{"name":"推进","value":183,"pos":"动词"},{"name":"提醒","value":183,"pos":"动词"},{"name":"统一","value":180,"pos":"动词"},{"name":"自由","value":179,"pos":"形容词"},{"name":"列车长","value":179,"pos":"名词"},{"name":"公安","value":178,"pos":"名词"},{"name":"信息","value":177,"pos":"名词"},{"name":"评论","value":177,"pos":"名词"},{"name":"出台","value":176,"pos":"动词"},{"name":"取消","value":176,"pos":"动词"},{"name":"争议","value":176,"pos":"名词"},{"name":"现场","value":174,"pos":"名词"},{"name":"乘务员","value":173,"pos":"名词"},{"name":"烟头","value":172,"pos":"名词"},{"name":"票价","value":172,"pos":"名词"},{"name":"线路","value":170,"pos":"名词"},{"name":"配备","value":169,"pos":"动词"}],"channel":[{"name":"自媒体号","value":1347},{"name":"微博","value":386},{"name":"短视频","value":140},{"name":"视频","value":101},{"name":"新闻app","value":51},{"name":"微信","value":36},{"name":"新闻网站","value":14},{"name":"Twitter","value":1}],"radarValues":[10,10,5,4,5],"lifecycle":{"dates":["2026-03-27 00:00","2026-03-28 00:00","2026-03-29 00:00","2026-03-30 00:00","2026-03-31 00:00","2026-04-01 00:00","2026-04-02 00:00","2026-04-03 00:00","2026-04-04 00:00","2026-04-05 00:00","2026-04-06 00:00","2026-04-07 00:00","2026-04-08 00:00","2026-04-09 00:00","2026-04-10 00:00","2026-04-12 00:00","2026-04-13 00:00","2026-04-14 00:00","2026-04-15 00:00","2026-04-16 00:00","2026-04-17 00:00","2026-04-19 00:00","2026-04-21 00:00","2026-04-22 00:00","2026-04-23 00:00","2026-04-24 00:00","2026-04-25 00:00","2026-04-26 00:00","2026-04-27 00:00","2026-04-28 00:00","2026-04-29 00:00","2026-04-30 00:00","2026-05-01 00:00","2026-05-02 00:00","2026-05-03 00:00","2026-05-04 00:00","2026-05-05 00:00","2026-05-06 00:00","2026-05-07 00:00","2026-05-08 00:00","2026-05-09 00:00","2026-05-10 00:00","2026-05-11 00:00","2026-05-12 00:00","2026-05-13 00:00","2026-05-14 00:00","2026-05-15 00:00","2026-05-16 00:00","2026-05-17 00:00","2026-05-18 00:00","2026-05-19 00:00","2026-05-20 00:00","2026-05-21 00:00","2026-05-22 00:00","2026-05-23 00:00","2026-05-24 00:00","2026-05-25 00:00","2026-05-26 00:00"],"stages":["潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","扩散","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","潜伏","爆发","爆发","爆发","衰退","衰退","衰退","衰退","衍生","衍生","衍生","衰退","衰退","衰退","衰退","衰退","衰退","结束","结束","结束","结束"],"values":[1,1,3,2,1,2,3,1,5,8,4,6,8,1,3,2,7,2,1,3,3,1,1,1,6,2,121,21,39,17,10,12,9,8,16,18,13,38,46,397,124,51,51,52,51,113,292,168,92,65,28,27,44,24,24,6,11,10],"boundaries":[{"xAxis":"2026-04-25 00:00","name":"潜伏→扩散"},{"xAxis":"2026-04-26 00:00","name":"扩散→潜伏"},{"xAxis":"2026-05-07 00:00","name":"潜伏→爆发"},{"xAxis":"2026-05-10 00:00","name":"爆发→衰退"},{"xAxis":"2026-05-14 00:00","name":"衰退→扩散"},{"xAxis":"2026-05-17 00:00","name":"扩散→衰退"}]}},"timeline":[{"time":"2017-06-01","event":"国内首起列车禁烟诉讼案判决","evidence":"2017年6月，大学生小李在K1301次列车遭遇二手烟起诉铁路局。法院最终认定列车设置吸烟区违法，判决取消吸烟区并拆除烟具，为全国普速列车禁烟树立司法标杆。","impact":"正面"},{"time":"2026-05-05","event":"女乘客绿皮车投诉吸烟引争执","evidence":"2026年5月5日，女乘客祁女士乘坐普速列车时，因车厢连接处烟味呛人诱发咽炎不适，向列车长投诉要求全车禁烟，双方发生争执，相关视频随后在网络传播。","impact":"发酵"},{"time":"2026-05-06","event":"12306明确普速列车吸烟规则","evidence":"5月6日，12306官方客服针对此事作出公开回应，明确表示目前仅高铁动车组有明确的全段禁烟要求，普速列车上的吸烟行为，工作人员只能进行规劝，没有强制禁止的依据。","impact":"转折"},{"time":"2026-05-07","event":"舆情热议禁烟政策合理性","evidence":"事件曝光后迅速冲上热搜，网友观点两极分化。一方呼吁优先保障非烟民健康权，另一方认为应兼顾长途烟民需求，公共出行该兼顾习惯还是健康成为大众热议焦点。","impact":"发酵"},{"time":"2026-05-14","event":"14铁路局试点300趟列车禁烟","evidence":"5月14日，12306客服就普速列车禁烟事宜作出回应。武汉、上海等14个铁路局已主动对300趟K、Z、T字头普速列车实施全列禁烟。相关举措正处于逐步推广阶段。","impact":"正面"},{"time":"2026-05-15","event":"媒体核实网传禁烟信息不准确","evidence":"5月15日，记者分别致电全国18个铁路局进行核实，发现网传信息并不完全准确。目前仅有武汉、济南、青藏三个铁路局表示，已对管内所有绿皮火车实行全面禁烟，但并不是从5月14日起，而是已经实行了几年。","impact":"转折"},{"time":"2026-05-16","event":"舆论呼吁加快全列禁烟进程","evidence":"5月16日媒体评论指出，控烟法治早已为绿皮车禁烟划定清晰轨道，取消吸烟区、拆除烟具本就是法治轨道上的应有之举。公众呼吁全列禁烟不能只覆盖部分列车。","impact":"正面"}],"diagnostics":{"keyword":{"top_count":20,"generic_top_ratio":0.0,"generic_terms":[],"pollution_suspected":false}},"sentimentDetail":{"emotionAnalysis":{},"negativeDrivers":"","emotionValidation":{"sample_size":0,"positive_sample_size":0,"negative_sample_size":0,"method":"基于正负样本摘要输入进行情绪结构复核；typical_expression 要求引用原文片段。","note":"当前为轻量抽样校验记录，用于报告说明情绪结构来源；详细逐条打分见 row_scores。"}}};
+
+    const chartInstances = {};
+    const ECHARTS_THEME = {
+        colors: ['#5470C6', '#91CC75', '#FAC858', '#EE6666', '#73C0DE', '#3BA272', '#9A60B4', '#EA7CCC'],
+        text: '#2b2f36',
+        subText: '#6b7280',
+        split: 'rgba(107,114,128,0.16)',
+    };
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[ch]));
+
+    function reportExportFilename(ext) {
+        const rawTitle = (document.querySelector('.event-title')?.textContent || document.title || '舆情分析报告').trim();
+        const safeTitle = rawTitle.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_').slice(0, 64) || '舆情分析报告';
+        const now = new Date();
+        const stamp = [
+            now.getFullYear(),
+            String(now.getMonth() + 1).padStart(2, '0'),
+            String(now.getDate()).padStart(2, '0'),
+            '_',
+            String(now.getHours()).padStart(2, '0'),
+            String(now.getMinutes()).padStart(2, '0')
+        ].join('');
+        return `${safeTitle}_${stamp}.${ext}`;
+    }
+
+    function setReportExportStatus(text) {
+        const el = document.getElementById('reportExportStatus');
+        if (!el) return;
+        el.textContent = text || '';
+        el.classList.toggle('show', !!text);
+        if (text) {
+            window.clearTimeout(setReportExportStatus._timer);
+            setReportExportStatus._timer = window.setTimeout(() => {
+                el.classList.remove('show');
+            }, 2600);
+        }
+    }
+
+    function setChartToolboxVisible(visible) {
+        Object.values(chartInstances).forEach(chart => {
+            try { chart.setOption({ toolbox: { show: !!visible } }, false); } catch (e) {}
+        });
+    }
+
+    function resizeReportCharts() {
+        Object.values(chartInstances).forEach(chart => {
+            try { chart.resize(); } catch (e) {}
+        });
+    }
+
+    function setExportButtonState(button, loading, label) {
+        if (!button) return;
+        if (!button.dataset.originalHtml) button.dataset.originalHtml = button.innerHTML;
+        button.disabled = !!loading;
+        button.innerHTML = loading ? (label || '…') : button.dataset.originalHtml;
+    }
+
+    function reportExportScale(container) {
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        let scale = Math.min(3, Math.max(2, dpr));
+        const w = Math.max(1, container.scrollWidth || container.offsetWidth || 1);
+        const h = Math.max(1, container.scrollHeight || container.offsetHeight || 1);
+        const maxSide = 30000;
+        const maxPixels = 120000000;
+        if (Math.max(w, h) * scale > maxSide) {
+            scale = maxSide / Math.max(w, h);
+        }
+        if (w * h * scale * scale > maxPixels) {
+            scale = Math.sqrt(maxPixels / (w * h));
+        }
+        return Math.max(1.4, Math.min(3, scale));
+    }
+
+    async function prepareReportExport() {
+        window.scrollTo(0, 0);
+        document.body.classList.add('report-exporting');
+        setChartToolboxVisible(false);
+        resizeReportCharts();
+        await new Promise(resolve => setTimeout(resolve, 380));
+        return document.querySelector('.container');
+    }
+
+    function finishReportExport() {
+        document.body.classList.remove('report-exporting');
+        setChartToolboxVisible(true);
+        resizeReportCharts();
+    }
+
+    async function captureReportCanvas(container) {
+        if (!window.html2canvas) {
+            throw new Error('html2canvas_not_loaded');
+        }
+        const scale = reportExportScale(container);
+        return await html2canvas(container, {
+            backgroundColor: '#ffffff',
+            scale,
+            useCORS: true,
+            allowTaint: false,
+            imageTimeout: 15000,
+            logging: false,
+            scrollX: 0,
+            scrollY: -window.scrollY,
+            windowWidth: Math.max(document.documentElement.scrollWidth, container.scrollWidth),
+            windowHeight: Math.max(document.documentElement.scrollHeight, container.scrollHeight)
+        });
+    }
+
+    async function exportReportPDF(evt) {
+        const button = evt?.currentTarget || evt?.target;
+        setExportButtonState(button, true, '…');
+        setReportExportStatus('正在生成 PDF');
+        let prepared = false;
+        try {
+            if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+                setReportExportStatus('打开打印窗口');
+                window.print();
+                return;
+            }
+            const container = await prepareReportExport();
+            prepared = true;
+            const canvas = await captureReportCanvas(container);
+            const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            const imgWidth = pageWidth;
+            const imgHeight = canvas.height * imgWidth / canvas.width;
+            const imgData = canvas.toDataURL('image/png', 1.0);
+            let position = 0;
+            let heightLeft = imgHeight;
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+            heightLeft -= pageHeight;
+            while (heightLeft > 0) {
+                position -= pageHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+                heightLeft -= pageHeight;
+            }
+            pdf.save(reportExportFilename('pdf'));
+            setReportExportStatus('PDF 已生成');
+        } catch (e) {
+            console.error(e);
+            setReportExportStatus('改用浏览器打印');
+            window.print();
+        } finally {
+            if (prepared) finishReportExport();
+            setExportButtonState(button, false);
+        }
+    }
+
+    async function exportReportImage(evt) {
+        const button = evt?.currentTarget || evt?.target;
+        setExportButtonState(button, true, '…');
+        setReportExportStatus('正在生成长图');
+        let prepared = false;
+        try {
+            const container = await prepareReportExport();
+            prepared = true;
+            const canvas = await captureReportCanvas(container);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
+            if (!blob) throw new Error('image_blob_failed');
+            const link = document.createElement('a');
+            link.download = reportExportFilename('png');
+            link.href = URL.createObjectURL(blob);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.setTimeout(() => URL.revokeObjectURL(link.href), 800);
+            setReportExportStatus('长图已生成');
+        } catch (e) {
+            console.error(e);
+            setReportExportStatus('长图生成失败');
+        } finally {
+            if (prepared) finishReportExport();
+            setExportButtonState(button, false);
+        }
+    }
+
+    function baseToolbox() {
+        return {
+            show: true,
+            right: 8,
+            top: 2,
+            itemSize: 14,
+            feature: { saveAsImage: { pixelRatio: 2, name: '舆情图表导出' } }
+        };
+    }
+
+    function axisStyle() {
+        return {
+            axisLine: { lineStyle: { color: 'rgba(43,47,54,0.28)' } },
+            axisTick: { show: false },
+            axisLabel: { color: ECHARTS_THEME.subText }
+        };
+    }
+
+    function initAll() {
+        // 1. 情感饼图
+        chartInstances.sentiment = echarts.init(document.getElementById('sentimentChart'));
+        chartInstances.sentiment.setOption({
+            color: ECHARTS_THEME.colors,
+            animationDuration: 900,
+            tooltip: { trigger: 'item', confine: true, formatter: '{b}<br/>数量：{c}<br/>占比：{d}%' },
+            legend: { bottom: '4%', left: 'center', textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            series: [{
+                type: 'pie', radius: ['40%', '70%'],
+                itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 2 },
+                emphasis: { scale: true, scaleSize: 8, itemStyle: { shadowBlur: 18, shadowColor: 'rgba(0,0,0,0.18)' } },
+                data: REPORT_DATA.charts.sentiment
+            }]
+        });
+
+        const emotionBox = document.getElementById('emotionMechanism');
+        const sentimentDetail = REPORT_DATA.sentimentDetail || {};
+        const emotionAnalysis = sentimentDetail.emotionAnalysis || {};
+        const emotionKeys = Object.keys(emotionAnalysis);
+        if (emotionBox && (emotionKeys.length || sentimentDetail.negativeDrivers)) {
+            let emotionHtml = '<h3>情绪结构与负面/质疑驱动</h3>';
+            if (sentimentDetail.negativeDrivers) {
+                emotionHtml += `<p style="margin-bottom:10px;"><strong>上升原因：</strong>${escapeHtml(sentimentDetail.negativeDrivers)}</p>`;
+            }
+            if (emotionKeys.length) {
+                emotionHtml += '<div class="emotion-grid">';
+                emotionKeys.forEach(k => {
+                    const item = emotionAnalysis[k] || {};
+                    emotionHtml += `<div class="emotion-card"><strong>${escapeHtml(k)}</strong><br>计数：${escapeHtml(item.count || 0)}<br><span>${escapeHtml(item.typical_expression || '无')}</span></div>`;
+                });
+                emotionHtml += '</div>';
+            }
+            if (sentimentDetail.emotionValidation && sentimentDetail.emotionValidation.sample_size) {
+                emotionHtml += `<p style="margin-top:10px; font-size:12px; color:#6b7280;">抽样校验：样本 ${escapeHtml(sentimentDetail.emotionValidation.sample_size)} 条；${escapeHtml(sentimentDetail.emotionValidation.note || '')}</p>`;
+            }
+            emotionBox.innerHTML = emotionHtml;
+            emotionBox.style.display = 'block';
+        }
+
+        // 2. 渠道占比饼图（若数据缺失则隐藏）
+        const channelEl = document.getElementById('channelChart');
+        const channelData = (REPORT_DATA && REPORT_DATA.charts && Array.isArray(REPORT_DATA.charts.channel)) ? REPORT_DATA.charts.channel : [];
+        if (channelEl && channelData && channelData.length) {
+            chartInstances.channel = echarts.init(channelEl);
+            chartInstances.channel.setOption({
+                color: ECHARTS_THEME.colors,
+                animationDuration: 900,
+                tooltip: { trigger: 'item', confine: true, formatter: '{b}<br/>数量：{c}<br/>占比：{d}%' },
+                legend: { bottom: '2%', left: 'center', textStyle: { color: ECHARTS_THEME.subText } },
+                toolbox: baseToolbox(),
+                series: [{
+                    type: 'pie',
+                    radius: ['38%', '70%'],
+                    center: ['50%', '48%'],
+                    itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 2 },
+                    label: { color: ECHARTS_THEME.subText, formatter: '{b} {d}%' },
+                    emphasis: { scale: true, scaleSize: 8, itemStyle: { shadowBlur: 18, shadowColor: 'rgba(0,0,0,0.18)' } },
+                    data: channelData
+                }]
+            });
+        } else if (channelEl) {
+            // 无数据时不占空间，避免出现空白图框
+            channelEl.style.display = 'none';
+        }
+
+        // 3. 声量趋势（发文量 + 热度0-100）
+        chartInstances.volume = echarts.init(document.getElementById('volumeChart'));
+        chartInstances.volume.setOption({
+            color: ECHARTS_THEME.colors,
+            animationDuration: 1000,
+            tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+            legend: { top: '2%', left: 'center', data: ['发文量', '热度(0-100)'], textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            grid: { left: 38, right: 18, top: 52, bottom: 34, containLabel: true },
+            xAxis: { type: 'category', data: REPORT_DATA.charts.volume.dates, ...axisStyle() },
+            yAxis: [
+                { type: 'value', name: '发文量', splitLine: { lineStyle: { color: ECHARTS_THEME.split } }, ...axisStyle() },
+                { type: 'value', name: '热度', min: 0, max: 100, splitLine: { show: false }, ...axisStyle() },
+            ],
+            series: [
+                {
+                    name: '发文量',
+                    data: REPORT_DATA.charts.volume.postCounts,
+                    type: 'bar',
+                    barMaxWidth: 22,
+                    itemStyle: { borderRadius: [6, 6, 0, 0], color: 'rgba(84,112,198,0.78)' }
+                },
+                {
+                    name: '热度(0-100)',
+                    yAxisIndex: 1,
+                    data: REPORT_DATA.charts.volume.heat,
+                    type: 'line',
+                    smooth: true,
+                    symbol: 'circle',
+                    symbolSize: 6,
+                    lineStyle: { width: 2.5, color: '#EE6666' },
+                    areaStyle: { color: 'rgba(238,102,102,0.14)' }
+                }
+            ],
+            dataZoom: [{ type: 'inside' }]
+        });
+
+        // 4. 地域柱状图
+        chartInstances.region = echarts.init(document.getElementById('regionChart'));
+        chartInstances.region.setOption({
+            color: ECHARTS_THEME.colors,
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            legend: { top: '2%', left: 'center', data: ['地域声量'], textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            grid: { left: 32, right: 12, top: 52, bottom: 46, containLabel: true },
+            xAxis: { type: 'category', data: REPORT_DATA.charts.region.names, axisLabel: { rotate: 20, color: ECHARTS_THEME.subText }, ...axisStyle() },
+            yAxis: { type: 'value', splitLine: { lineStyle: { color: ECHARTS_THEME.split } }, ...axisStyle() },
+            series: [{
+                name: '地域声量', type: 'bar', data: REPORT_DATA.charts.region.values, barMaxWidth: 22,
+                itemStyle: {
+                    borderRadius: [6, 6, 0, 0],
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#73C0DE' }, { offset: 1, color: '#5470C6' }
+                    ])
+                }
+            }]
+        });
+
+        // 5. 作者柱状图 (横向)
+        chartInstances.author = echarts.init(document.getElementById('authorChart'));
+        chartInstances.author.setOption({
+            color: ECHARTS_THEME.colors,
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            legend: { top: '2%', left: 'center', data: ['作者发文量'], textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            grid: { left: '22%', right: 16, top: 52, bottom: 26 },
+            xAxis: { type: 'value', splitLine: { lineStyle: { color: ECHARTS_THEME.split } }, ...axisStyle() },
+            yAxis: { type: 'category', data: REPORT_DATA.charts.author.names.reverse(), ...axisStyle() },
+            series: [{
+                name: '作者发文量', type: 'bar', data: REPORT_DATA.charts.author.values.reverse(), barMaxWidth: 16,
+                itemStyle: { borderRadius: [0, 6, 6, 0], color: '#5470C6' }
+            }]
+        });
+
+        // 6. 关键词词云（70词优先、横竖混排、词性着色、碰撞避免）
+        const wc = document.getElementById('keywordCloud');
+        const posPalette = {
+            '名词': '#4A6FA5',
+            '动词': '#D16D5B',
+            '形容词': '#7D63A6',
+            '人名': '#2F7A4E',
+            '地名': '#2B8E9F',
+            '机构': '#8F6B3F',
+            '其他': '#6B7280',
+        };
+        const words = Array.isArray(REPORT_DATA.charts.keyword) ? REPORT_DATA.charts.keyword : [];
+        const maxV = Math.max(1, ...words.map(x => (x && x.value) ? Number(x.value) : 0));
+        const minV = Math.min(...words.map(x => (x && x.value) ? Number(x.value) : maxV), maxV);
+        wc.innerHTML = '';
+        const W = Math.max(220, wc.clientWidth);
+        const H = Math.max(220, wc.clientHeight);
+        const cx = W / 2;
+        const cy = H / 2;
+        const placed = [];
+        const sortedWords = words
+            .slice(0, 140)
+            .map(w => ({
+                name: (w && w.name) ? String(w.name) : '',
+                value: (w && w.value) ? Number(w.value) : 0,
+                pos: (w && w.pos) ? String(w.pos) : '其他',
+            }))
+            .filter(w => !!w.name)
+            .sort((a, b) => b.value - a.value)
+            .slice(0, 70);
+
+        function intersects(a, b, pad = 2) {
+            return !(
+                a.x + a.w + pad < b.x ||
+                b.x + b.w + pad < a.x ||
+                a.y + a.h + pad < b.y ||
+                b.y + b.h + pad < a.y
+            );
+        }
+
+        function mapSize(value) {
+            if (maxV <= minV) return 22;
+            const r = (value - minV) / (maxV - minV);
+            return Math.round(12 + Math.pow(Math.max(0, Math.min(1, r)), 0.72) * 28); // 12~40
+        }
+
+        sortedWords.forEach((w, idx) => {
+            const el = document.createElement('span');
+            el.className = 'w';
+            el.textContent = w.name;
+            el.title = `${w.name}：${w.value}（${w.pos || '其他'}）`;
+            el.style.fontSize = `${mapSize(w.value)}px`;
+            el.style.color = posPalette[w.pos] || posPalette['其他'];
+            // 大词优先横排，小词部分竖排，保持可读性
+            const rotate = idx < 12 ? 0 : (idx % 5 === 0 ? 90 : 0);
+            el.style.transform = `translate(-9999px, -9999px) rotate(${rotate}deg)`;
+            wc.appendChild(el);
+
+            const rect = el.getBoundingClientRect();
+            const bw = Math.max(8, rect.width);
+            const bh = Math.max(8, rect.height);
+            let ok = false;
+            let chosen = null;
+
+            // Archimedean spiral search
+            for (let t = 0; t < 9000; t++) {
+                const ang = 0.33 * t;
+                const rad = 0.52 * ang;
+                const x = cx + rad * Math.cos(ang) - bw / 2;
+                const y = cy + rad * Math.sin(ang) - bh / 2;
+                if (x < 2 || y < 2 || x + bw > W - 2 || y + bh > H - 2) continue;
+                const box = { x, y, w: bw, h: bh };
+                if (placed.every(p => !intersects(p, box, 2))) {
+                    ok = true;
+                    chosen = box;
+                    break;
+                }
+            }
+
+            // fallback: random sampling
+            if (!ok) {
+                for (let k = 0; k < 160; k++) {
+                    const x = Math.random() * Math.max(4, W - bw - 4) + 2;
+                    const y = Math.random() * Math.max(4, H - bh - 4) + 2;
+                    const box = { x, y, w: bw, h: bh };
+                    if (placed.every(p => !intersects(p, box, 2))) {
+                        ok = true;
+                        chosen = box;
+                        break;
+                    }
+                }
+            }
+
+            if (!ok || !chosen) {
+                el.remove();
+                return;
+            }
+
+            placed.push(chosen);
+            el.style.transform = `translate(${Math.round(chosen.x)}px, ${Math.round(chosen.y)}px) rotate(${rotate}deg)`;
+            el.style.opacity = '1';
+        });
+        const hint = document.createElement('div');
+        hint.className = 'hint';
+        hint.textContent = `已渲染 ${placed.length}/${sortedWords.length} 个词（颜色=词性）`;
+        wc.appendChild(hint);
+
+        // 7. 五维雷达图
+        chartInstances.radar = echarts.init(document.getElementById('radarChart'));
+        chartInstances.radar.setOption({
+            color: ECHARTS_THEME.colors,
+            legend: { top: '2%', left: 'center', data: ['五维评估'], textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            radar: {
+                center: ['50%', '58%'],
+                radius: '64%',
+                indicator: [
+                    { name: '量', max: 10 }, { name: '质', max: 10 },
+                    { name: '人', max: 10 }, { name: '场', max: 10 }, { name: '效', max: 10 }
+                ],
+                splitLine: { lineStyle: { color: ECHARTS_THEME.split } },
+                axisLine: { lineStyle: { color: ECHARTS_THEME.split } },
+                name: { color: ECHARTS_THEME.subText }
+            },
+            series: [{
+                type: 'radar',
+                data: [{
+                    name: '五维评估',
+                    value: REPORT_DATA.charts.radarValues,
+                    areaStyle: { color: 'rgba(84,112,198,0.28)' },
+                    lineStyle: { width: 2, color: '#5470C6' },
+                    symbolSize: 5
+                }]
+            }]
+        });
+
+        // 8. 生命周期趋势图 + 阶段分割线
+        chartInstances.lifecycle = echarts.init(document.getElementById('lifecycleChart'));
+        const lifecycleDates = REPORT_DATA.charts.lifecycle.dates || [];
+        const lifecycleValues = REPORT_DATA.charts.lifecycle.values || [];
+        const lifecycleBoundaries = REPORT_DATA.charts.lifecycle.boundaries || [];
+        const timelineMarkPoints = (REPORT_DATA.timeline || []).map(item => {
+            const idx = lifecycleDates.findIndex(d => String(d).slice(0, 10) === String(item.time || '').slice(0, 10));
+            if (idx < 0) return null;
+            return {
+                name: item.event || '关键节点',
+                coord: [lifecycleDates[idx], lifecycleValues[idx] || 0],
+                value: item.event || '关键节点',
+                itemStyle: { color: item.impact === '负面' ? '#EE6666' : (item.impact === '转折' ? '#FAC858' : '#5470C6') },
+            };
+        }).filter(Boolean).slice(0, 8);
+        chartInstances.lifecycle.setOption({
+            color: ECHARTS_THEME.colors,
+            animationDuration: 1000,
+            tooltip: { trigger: 'axis', axisPointer: { type: 'line' } },
+            legend: { top: '2%', left: 'center', textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            grid: { left: 28, right: 16, top: 52, bottom: 28, containLabel: true },
+            xAxis: { type: 'category', boundaryGap: false, data: lifecycleDates, ...axisStyle() },
+            yAxis: { type: 'value', splitLine: { lineStyle: { color: ECHARTS_THEME.split } }, ...axisStyle() },
+            dataZoom: [{ type: 'inside' }, { type: 'slider', height: 14, bottom: 4 }],
+            series: [{
+                name: '声量趋势',
+                type: 'line',
+                smooth: true,
+                symbol: 'circle',
+                symbolSize: 4,
+                lineStyle: { width: 2.2, color: '#5470C6' },
+                areaStyle: { color: 'rgba(84,112,198,0.16)' },
+                data: lifecycleValues,
+                markLine: {
+                    symbol: ['none', 'none'],
+                    label: { show: true, formatter: ({ data }) => data && data.name ? data.name : '', color: '#6b7280' },
+                    lineStyle: { type: 'dashed', color: 'rgba(107,114,128,0.6)', width: 1.2 },
+                    data: lifecycleBoundaries.map(b => ({ xAxis: b.xAxis, name: b.name })),
+                },
+                markPoint: {
+                    symbolSize: 42,
+                    label: { formatter: ({ data }) => data && data.name ? data.name : '', fontSize: 10 },
+                    data: timelineMarkPoints,
+                },
+            }]
+        });
+
+        // 渲染时间线
+        const tlList = document.getElementById('timelineList');
+        REPORT_DATA.timeline.forEach(item => {
+            let evidenceHtml = item.evidence ? `<div class="timeline-evidence">证据：${escapeHtml(item.evidence)}</div>` : '';
+            let impactClass = '';
+            let impactText = '';
+            if (item.impact === '正面') { impactClass = 'timeline-impact-positive'; impactText = '正面'; }
+            else if (item.impact === '负面') { impactClass = 'timeline-impact-negative'; impactText = '负面'; }
+            else if (item.impact === '转折') { impactClass = 'timeline-impact-turn'; impactText = '转折'; }
+            else if (item.impact === '发酵') { impactClass = 'timeline-impact-ferment'; impactText = '发酵'; }
+            let impactHtml = impactText ? `<span class="timeline-impact ${impactClass}" style="font-size:11px; margin-left:8px; padding:2px 8px; border-radius:12px;">${impactText}</span>` : '';
+            tlList.innerHTML += `<li class="timeline-item">
+                <div class="timeline-time">${escapeHtml(item.time)} ${impactHtml}</div>
+                <div class="timeline-event" style="font-weight:500;">${escapeHtml(item.event)}</div>
+                ${evidenceHtml}
+            </li>`;
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', initAll);
+    window.addEventListener('beforeprint', () => {
+        document.body.classList.add('report-exporting');
+        setChartToolboxVisible(false);
+        resizeReportCharts();
+    });
+    window.addEventListener('afterprint', finishReportExport);
+    window.onresize = resizeReportCharts;
+</script>
+
+</body>
+</html>

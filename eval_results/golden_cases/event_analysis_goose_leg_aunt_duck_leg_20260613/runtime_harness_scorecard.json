@@ -1,0 +1,41 @@
+{
+  "task_id": "3fd25ded-c70d-43b2-9a62-976a22d80482",
+  "query": "帮我分析一下“鹅腿阿“被举报的舆情事件",
+  "created_at": "2026-06-13 00:50:11.285839",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "collect_plan_interaction_guard",
+      "status": "pass",
+      "reason": "reject_respected"
+    },
+    {
+      "name": "sentiment_quality_guard",
+      "status": "pass",
+      "reason": "distribution_or_fallback_ok"
+    },
+    {
+      "name": "reference_recall_quality",
+      "status": "pass",
+      "reason": "recall_has_relevant_hits"
+    },
+    {
+      "name": "core_entity_recall_guard",
+      "status": "pass",
+      "reason": "core_entity_recall_ok"
+    },
+    {
+      "name": "topic_relevance_quality",
+      "status": "pass",
+      "reason": "topic_alignment_ok"
+    }
+  ],
+  "event_count": 8,
+  "suggestions": [
+    "若交互拒绝被忽略，请检查 collect_plan 分支是否存在非交互默认放行。",
+    "若情感结果单边失真，优先启用/检查 CSV 情感列 fallback 与样本覆盖率。",
+    "若参考检索跑题，收紧 query 构造并提高词项重合过滤阈值。",
+    "若核心实体召回失败，请先补采核心人名/机构/争议词，过滤目标语料后再生成研判。",
+    "若主题偏航，请提高 topic_relevance_guard 阈值并收紧 searchWords/queryTemplates（或开启事件核心词优先模式）。"
+  ]
+}

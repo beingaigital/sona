@@ -1,0 +1,23 @@
+{
+  "attempted_url": "https://s.weibo.com/aisearch?q=%E9%B9%85%E8%85%BF%E9%98%BF%E5%A7%A8&Refer=weibo_aisearch",
+  "attempted_at": "2026-06-13T13:03:23.705147",
+  "methods": [
+    {
+      "method": "web.open",
+      "result": "页面无法通过通用网页读取器返回正文"
+    },
+    {
+      "method": "curl with browser UA",
+      "result": "返回 Sina Visitor System 访客脚本，未获得智搜正文"
+    },
+    {
+      "method": "local weibo_aisearch_reference.json",
+      "result": "上一轮抓取结果 count=0，error=抓取失败"
+    },
+    {
+      "method": "Node Playwright",
+      "result": "当前 Node 环境缺少 playwright 模块，未执行浏览器渲染"
+    }
+  ],
+  "report_handling": "新版报告未声称已读取到微博智搜页面正文；改用本次采集到的微博平台样本和用户补充研判作为微博讨论依据。"
+}

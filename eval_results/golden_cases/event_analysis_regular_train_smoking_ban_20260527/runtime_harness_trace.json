@@ -1,0 +1,149 @@
+{
+  "events": [
+    {
+      "ts": "2026-05-27 10:51:22.140018",
+      "event_type": "collect_plan_first_decision",
+      "details": {
+        "collab_enabled": true,
+        "decision": "reject",
+        "timeout_sec": 45,
+        "action": "edit"
+      }
+    },
+    {
+      "ts": "2026-05-27 10:51:48.359660",
+      "event_type": "collect_plan_outcome",
+      "details": {
+        "outcome": "edited_then_accept"
+      }
+    },
+    {
+      "ts": "2026-05-27 10:51:48.366606",
+      "event_type": "collect_search_words",
+      "details": {
+        "round_idx": 1,
+        "level": "broad",
+        "strict_mode": false,
+        "search_words": [
+          "普速列车禁烟",
+          "绿皮车禁烟",
+          "火车吸烟争议",
+          "普速列车是否应该禁烟",
+          "铁路车厢禁烟",
+          "普速列车是否",
+          "应该禁烟",
+          "分析近两个月关于普速列车是否应该禁烟的相关舆情"
+        ]
+      }
+    },
+    {
+      "ts": "2026-05-27 10:58:11.160085",
+      "event_type": "topic_relevance_quality",
+      "details": {
+        "coverage": 1.0,
+        "coverage_phrase": 0.0,
+        "composite": 0.55,
+        "overlap_count": 6,
+        "anchor_count": 6,
+        "top_keywords_count": 80,
+        "min_coverage": 0.08,
+        "overlap_terms": [
+          "分析近两个月关于普速列车是否应该禁烟的相关舆情",
+          "普速列车是否应该禁烟",
+          "普速列车禁烟",
+          "火车吸烟争议",
+          "绿皮车禁烟",
+          "铁路车厢禁烟"
+        ],
+        "phrase_hits": [],
+        "generic_top_ratio": 0.0,
+        "generic_top_terms": [],
+        "generic_pollution_suspected": false
+      }
+    },
+    {
+      "ts": "2026-05-27 11:01:04.764471",
+      "event_type": "sentiment_quality",
+      "details": {
+        "skipped": false,
+        "source": "llm_sampling_estimate_with_existing_column",
+        "total": 2076,
+        "positive_count": 0,
+        "negative_count": 0,
+        "neutral_count": 2076,
+        "fallback_used": false
+      }
+    },
+    {
+      "ts": "2026-05-27 11:01:04.790562",
+      "event_type": "channel_distribution",
+      "details": {
+        "total_count": 2076,
+        "channels": [
+          {
+            "platform": "自媒体号",
+            "count": 1347,
+            "percentage": 64.88
+          },
+          {
+            "platform": "微博",
+            "count": 386,
+            "percentage": 18.59
+          },
+          {
+            "platform": "短视频",
+            "count": 140,
+            "percentage": 6.74
+          },
+          {
+            "platform": "视频",
+            "count": 101,
+            "percentage": 4.87
+          },
+          {
+            "platform": "新闻app",
+            "count": 51,
+            "percentage": 2.46
+          },
+          {
+            "platform": "微信",
+            "count": 36,
+            "percentage": 1.73
+          },
+          {
+            "platform": "新闻网站",
+            "count": 14,
+            "percentage": 0.67
+          },
+          {
+            "platform": "Twitter",
+            "count": 1,
+            "percentage": 0.05
+          }
+        ],
+        "path": "/Users/biaowenhuang/Documents/sona-master/sandbox/e8af21e5-c2f5-44d0-be0f-8f52fad64749/过程文件/channel_distribution.json"
+      }
+    },
+    {
+      "ts": "2026-05-27 11:01:14.146766",
+      "event_type": "weibo_aisearch_health",
+      "details": {
+        "enabled": true,
+        "count": 0,
+        "fallback_used": false,
+        "error": "抓取失败: 'str' object has no attribute 'unescape'",
+        "source": ""
+      }
+    },
+    {
+      "ts": "2026-05-27 11:01:42.765019",
+      "event_type": "reference_recall_quality",
+      "details": {
+        "reference_query": "分析近两个月关于普速列车是否应该禁烟的相关舆情 普速列车禁烟 绿皮车禁烟 火车吸烟争议 普速列车是否应该禁烟 铁路车厢禁烟",
+        "raw_count": 6,
+        "filtered_count": 6,
+        "dropped_count": 0
+      }
+    }
+  ]
+}

@@ -21,6 +21,9 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+# 专题监测本地库
+data/topic_monitor_local.db
+
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -60,6 +63,13 @@ secrets/
 *.sublime-project
 *.sublime-workspace
 
+# Cursor / local editor artifacts
+.cursor/plans/
+.cursor/debug*.log
+
+# Local sync snapshots / backups
+.sync_backup/
+
 # Jupyter Notebook
 .ipynb_checkpoints
 *.ipynb
@@ -68,6 +78,11 @@ secrets/
 logs/
 *.log
 *.log.*
+
+# Eval artifacts
+eval_results/*
+!eval_results/golden_cases/
+!eval_results/golden_cases/**
 
 # Sandbox - 任务产出（按任务 ID 隔离）
 sandbox/
@@ -100,3 +115,27 @@ Desktop.ini
 *.bak
 *.swp
 *~
+
+# 本地课程作业与知识库压缩包（不纳入版本库）
+期末报告-智能体修改-作业/
+opinion_analysis_kb.zip
+
+# 舆情知识库目录（体积大、本地维护；已从 Git 索引移除，不再推送到远端）
+opinion_analysis_kb/
+
+# SQLite 数据库及 WAL 文件（本地数据资产，不入库）
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# WeWe RSS 缓存数据（体积大、含个人订阅内容）
+data/wewe-rss/
+
+# 待导入原始数据（含未公开舆情文件）
+data/import_inbox/
+
+# 个人微信公众号订阅列表
+data/wechat_feeds.json
+
+# LLM Wiki 知识库（本地大文件，不入版本库）
+LLM\ Wiki.md

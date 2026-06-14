@@ -1,0 +1,150 @@
+{
+  "events": [
+    {
+      "ts": "2026-05-14 17:23:51.427686",
+      "event_type": "collect_plan_first_decision",
+      "details": {
+        "collab_enabled": true,
+        "decision": "reject",
+        "timeout_sec": 45,
+        "action": "edit"
+      }
+    },
+    {
+      "ts": "2026-05-14 17:24:47.289066",
+      "event_type": "collect_plan_outcome",
+      "details": {
+        "outcome": "edited_then_accept"
+      }
+    },
+    {
+      "ts": "2026-05-14 17:24:47.301545",
+      "event_type": "collect_search_words",
+      "details": {
+        "round_idx": 1,
+        "level": "broad",
+        "strict_mode": false,
+        "search_words": [
+          "广州长隆",
+          "大熊猫家和",
+          "大熊猫婷仔",
+          "长隆熊猫健康",
+          "家和婷仔",
+          "请分析广州长隆大熊猫",
+          "家和",
+          "婷仔",
+          "健康状况的相关舆情"
+        ]
+      }
+    },
+    {
+      "ts": "2026-05-14 17:47:42.694421",
+      "event_type": "topic_relevance_quality",
+      "details": {
+        "coverage": 0.1111,
+        "coverage_phrase": 0.0,
+        "composite": 0.0611,
+        "overlap_count": 1,
+        "anchor_count": 9,
+        "top_keywords_count": 80,
+        "min_coverage": 0.08,
+        "overlap_terms": [
+          "健康状况的相关舆情"
+        ],
+        "phrase_hits": []
+      }
+    },
+    {
+      "ts": "2026-05-14 17:48:27.711343",
+      "event_type": "topic_relevance_override",
+      "details": {
+        "continued": true,
+        "detail": "topic_relevance_guard 失败：score=0.0611 < 0.08; coverage=0.1111 phrase=0.0 hits=none overlap_terms=健康状况的相关舆情"
+      }
+    },
+    {
+      "ts": "2026-05-14 17:49:57.240803",
+      "event_type": "sentiment_quality",
+      "details": {
+        "skipped": false,
+        "source": "existing_column_fallback",
+        "total": 8665,
+        "positive_count": 2596,
+        "negative_count": 636,
+        "neutral_count": 5433,
+        "fallback_used": true
+      }
+    },
+    {
+      "ts": "2026-05-14 17:49:57.315666",
+      "event_type": "channel_distribution",
+      "details": {
+        "total_count": 8665,
+        "channels": [
+          {
+            "platform": "短视频",
+            "count": 5403,
+            "percentage": 62.35
+          },
+          {
+            "platform": "微博",
+            "count": 1388,
+            "percentage": 16.02
+          },
+          {
+            "platform": "自媒体号",
+            "count": 1063,
+            "percentage": 12.27
+          },
+          {
+            "platform": "微信",
+            "count": 387,
+            "percentage": 4.47
+          },
+          {
+            "platform": "新闻app",
+            "count": 231,
+            "percentage": 2.67
+          },
+          {
+            "platform": "新闻网站",
+            "count": 106,
+            "percentage": 1.22
+          },
+          {
+            "platform": "论坛",
+            "count": 40,
+            "percentage": 0.46
+          },
+          {
+            "platform": "视频",
+            "count": 30,
+            "percentage": 0.35
+          }
+        ],
+        "path": "/Users/biaowenhuang/Documents/sona-master/sandbox/ff2ac86c-f878-4a80-bcfc-ad6499b00f99/过程文件/channel_distribution.json"
+      }
+    },
+    {
+      "ts": "2026-05-14 17:52:23.217967",
+      "event_type": "weibo_aisearch_health",
+      "details": {
+        "enabled": true,
+        "count": 0,
+        "fallback_used": true,
+        "error": "未提取到可用微博智搜片段",
+        "source": "requests"
+      }
+    },
+    {
+      "ts": "2026-05-14 17:55:07.513707",
+      "event_type": "reference_recall_quality",
+      "details": {
+        "reference_query": "请分析广州长隆大熊猫“家和”“婷仔”健康状况的相关舆情 广州长隆 大熊猫家和 大熊猫婷仔 长隆熊猫健康 家和婷仔",
+        "raw_count": 12,
+        "filtered_count": 12,
+        "dropped_count": 0
+      }
+    }
+  ]
+}

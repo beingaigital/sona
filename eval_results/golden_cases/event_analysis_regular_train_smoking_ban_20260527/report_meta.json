@@ -1,0 +1,30 @@
+{
+  "version": "v1",
+  "generated_at": "2026-05-28T02:26:00+00:00",
+  "sections": [
+    "summary",
+    "timeline",
+    "analysis",
+    "recommendations"
+  ],
+  "references_count": 4,
+  "has_summary": true,
+  "has_timeline": true,
+  "has_recommendations": true,
+  "has_analogous_cases": true,
+  "analogous_cases_count": 1,
+  "has_public_opinion_patterns": true,
+  "pattern_points_count": 4,
+  "has_theory_analysis": true,
+  "theory_frameworks": [
+    "偏颇吸收理论",
+    "灯塔效应理论",
+    "反态度辩护理论",
+    "控烟传播与公共政策"
+  ],
+  "quality_notes": [
+    "人工核实纠正网传信息：仅武汉、济南、青藏三局全面禁烟，且并非 2026 年 5 月新规。",
+    "报告底部使用 SONA 舆情统一页脚。",
+    "数据分析模块复用已验证的 v1 图表脚本，避免 v6 改写过程中出现脚本语法断裂。"
+  ]
+}
