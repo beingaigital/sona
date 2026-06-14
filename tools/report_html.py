@@ -1693,6 +1693,155 @@ def _get_file_url(file_path: Path) -> str:
         return f"file://{abs_path}"
 
 
+def _persist_report_artifact(
+    *,
+    task_id: str,
+    html_content: str,
+    extra_result: Optional[Dict[str, Any]] = None,
+    warning: str = "",
+) -> Dict[str, Any]:
+    result_dir = get_task_result_dir(task_id)
+    result_dir.mkdir(parents=True, exist_ok=True)
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    html_file_path = result_dir / f"report_{timestamp}.html"
+    meta_file_path = result_dir / f"report_meta_{timestamp}.json"
+
+    with open(html_file_path, "w", encoding="utf-8") as f:
+        f.write(html_content)
+
+    report_meta_obj: Dict[str, Any] = {}
+    try:
+        report_meta_obj = build_report_meta_from_html(str(html_content))
+        with open(meta_file_path, "w", encoding="utf-8") as f:
+            f.write(json.dumps(report_meta_obj, ensure_ascii=False, indent=2))
+    except Exception:
+        report_meta_obj = {}
+
+    file_url = _get_file_url(html_file_path)
+    result: Dict[str, Any] = {
+        "html_file_path": str(html_file_path),
+        "file_url": file_url,
+        "report_meta_file_path": str(meta_file_path),
+        "report_meta": report_meta_obj,
+    }
+    if warning:
+        result["warning"] = warning
+    if extra_result:
+        result.update(extra_result)
+
+    try:
+        if file_url:
+            webbrowser.open(file_url)
+            result["opened_in_browser"] = True
+        else:
+            result["opened_in_browser"] = False
+    except Exception:
+        result["opened_in_browser"] = False
+    return result
+
+
+def _extract_evidence_guard_lock(json_files: List[Dict[str, Any]]) -> Dict[str, Any]:
+    for item in json_files:
+        if str(item.get("filename", "") or "").strip() != "evidence_guard.json":
+            continue
+        content = item.get("content")
+        if isinstance(content, dict) and bool(content.get("locked_report")):
+            return content
+    return {}
+
+
+def _build_evidence_insufficient_html(*, event_introduction: str, guard: Dict[str, Any]) -> str:
+    core = guard.get("core_entity_recall") if isinstance(guard.get("core_entity_recall"), dict) else {}
+    terms = core.get("terms") if isinstance(core.get("terms"), list) else []
+    missing = core.get("missing_terms") if isinstance(core.get("missing_terms"), list) else []
+    term_counts = core.get("term_counts") if isinstance(core.get("term_counts"), dict) else {}
+    total_rows = int(core.get("total_rows", 0) or 0)
+    hit_rows = int(core.get("hit_rows", 0) or 0)
+    hit_rate = float(core.get("hit_rate", 0.0) or 0.0)
+    search_words = guard.get("search_words") if isinstance(guard.get("search_words"), list) else []
+    generated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    rows = "".join(
+        "<tr>"
+        f"<td>{html.escape(str(t), quote=True)}</td>"
+        f"<td>{int(term_counts.get(str(t), 0) or 0)}</td>"
+        f"<td>{'缺失' if str(t) in set(map(str, missing)) else '低命中'}</td>"
+        "</tr>"
+        for t in terms
+    )
+    if not rows:
+        rows = "<tr><td>未识别</td><td>0</td><td>未触发核心实体守门</td></tr>"
+
+    keyword_items = "".join(f"<li>{html.escape(str(x), quote=True)}</li>" for x in search_words[:12])
+    if not keyword_items:
+        keyword_items = "<li>未记录 searchWords</li>"
+
+    intro = html.escape(event_introduction or "未提供事件介绍", quote=True)
+    reason = html.escape(str(guard.get("report_lock_message") or guard.get("reason") or "证据不足"), quote=True)
+
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>舆情分析报告（证据不足锁定）</title>
+  <style>
+    body {{
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #1f2937;
+      background: #f7fafc;
+    }}
+    .wrap {{ max-width: 980px; margin: 28px auto; padding: 0 18px 36px; }}
+    .panel {{ background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 18px 20px; margin-bottom: 14px; }}
+    h1 {{ margin: 0 0 8px; font-size: 26px; color: #991b1b; }}
+    h2 {{ margin: 0 0 10px; font-size: 18px; }}
+    p, li {{ line-height: 1.75; }}
+    .meta {{ color: #6b7280; font-size: 13px; }}
+    .warn {{ background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 8px; padding: 12px; }}
+    table {{ width: 100%; border-collapse: collapse; margin-top: 10px; }}
+    th, td {{ border-bottom: 1px solid #e5e7eb; padding: 9px 8px; text-align: left; }}
+    th {{ background: #f9fafb; }}
+    code {{ background: #f3f4f6; padding: 1px 5px; border-radius: 4px; }}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="panel">
+      <h1>舆情分析报告（证据不足锁定）</h1>
+      <div class="meta">生成时间：{generated_at}</div>
+      <p class="warn">{reason}</p>
+    </section>
+    <section class="panel">
+      <h2>本次问题</h2>
+      <p>{intro}</p>
+    </section>
+    <section class="panel">
+      <h2>核心实体命中检查</h2>
+      <p>本次采集语料共 <strong>{total_rows}</strong> 条，核心实体命中行数为 <strong>{hit_rows}</strong>，命中率约 <strong>{hit_rate:.4%}</strong>。该结果不足以支撑常规舆情研判，因此已停止套用阶段判断、情绪研判和处置建议模板。</p>
+      <table>
+        <thead><tr><th>核心实体</th><th>命中行数</th><th>状态</th></tr></thead>
+        <tbody>{rows}</tbody>
+      </table>
+    </section>
+    <section class="panel">
+      <h2>已用检索词</h2>
+      <ul>{keyword_items}</ul>
+    </section>
+    <section class="panel">
+      <h2>建议补采方向</h2>
+      <ul>
+        <li>优先使用核心人名、机构简称、职务别称和争议词组合补采，例如 <code>人名 + 谣言</code>、<code>机构简称 + 新校长</code>、<code>人名 + 官方回应</code>。</li>
+        <li>补充微博、短视频、论坛等敏感事件高发渠道；若核心渠道抓取失败，应先修复抓取或提供种子链接。</li>
+        <li>补采后先生成目标语料过滤结果，再进行情绪、时间线、关键词和报告分析。</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>"""
+
+
 @tool
 def report_html(
     eventIntroduction: str,
@@ -1740,6 +1889,32 @@ def report_html(
             "html_file_path": "",
             "file_url": ""
         }, ensure_ascii=False)
+
+    evidence_guard_lock = _extract_evidence_guard_lock(json_files)
+    if evidence_guard_lock:
+        html_content = _build_evidence_insufficient_html(
+            event_introduction=eventIntroduction,
+            guard=evidence_guard_lock,
+        )
+        try:
+            result = _persist_report_artifact(
+                task_id=task_id,
+                html_content=html_content,
+                extra_result={
+                    "evidence_guard_locked": True,
+                    "evidence_guard_reason": str(evidence_guard_lock.get("reason", "") or ""),
+                    "eval_feedback_applied": False,
+                    "eval_feedback_run_id": "",
+                },
+            )
+            return json_module.dumps(result, ensure_ascii=False)
+        except Exception as e:
+            return json_module.dumps({
+                "error": f"保存证据不足锁定报告失败: {str(e)}",
+                "html_file_path": "",
+                "file_url": "",
+                "evidence_guard_locked": True,
+            }, ensure_ascii=False)
     
     # 获取报告模型和prompt
     try:

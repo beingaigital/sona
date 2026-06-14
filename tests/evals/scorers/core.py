@@ -698,6 +698,13 @@ def _consistency_signals(*, output: Dict[str, Any], project_root: Optional[Path]
         "过程文件 json",
         "过程文件json",
         "过程文件显示",
+        "智搜摘要显示",
+        "智搜摘要还显示",
+        "智搜聚合信息",
+        "智搜聚合出的",
+        "用户提供的微博智搜",
+        "基于真实数据与微博智搜摘要",
+        "数据来源：本次采集过程文件",
     ]
     process_leakage_hits = sum(lower.count(t.lower()) for t in process_terms)
     if process_leakage_hits > 0:

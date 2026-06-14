@@ -623,6 +623,34 @@ def _event_insights_intent(raw_query: str) -> bool:
     return any(k in q for k in keys)
 
 
+def _domain_seed_index_score(raw_query: str) -> float:
+    """领域种子页的软注入强度。
+
+    精确事实/判断题应靠正文命中进入结果；只有宽泛的舆情分析、策略、复盘类问题才给领域
+    playbook/总览页保底加权。
+    """
+    q = str(raw_query or "")
+    broad_keys = (
+        "舆情",
+        "分析",
+        "研判",
+        "复盘",
+        "策略",
+        "应对",
+        "风险",
+        "机制",
+        "框架",
+        "案例",
+        "启示",
+        "教训",
+        "怎么看",
+        "评价",
+    )
+    if _event_overview_intent(q) or _event_insights_intent(q) or any(k in q for k in broad_keys):
+        return 0.55
+    return 0.0
+
+
 def _should_enrich_with_weibo(raw_query: str) -> bool:
     v = os.environ.get("SONA_WIKI_WEIBO_AUX", "true").strip().lower()
     if v in ("0", "false", "no", "n", "off"):
@@ -1472,7 +1500,7 @@ def _legacy_candidate_files(project_root: Path) -> List[Path]:
 
 
 def retrieve_wiki_sources(query: str, *, topk: int = 6, project_root: Path | None = None) -> List[WikiSource]:
-    root = project_root or Path(__file__).resolve().parents[1]
+    root = (project_root or Path(__file__).resolve().parents[1]).resolve()
     normalized_query = _normalize_query(query)
     query_tokens = _tokenize(normalized_query or query)
     ngrams = _cn_ngrams(normalized_query or str(query or ""))
@@ -1496,7 +1524,8 @@ def retrieve_wiki_sources(query: str, *, topk: int = 6, project_root: Path | Non
             max_seed_pages = 0
         if max_seed_pages <= 0:
             max_seed_pages = 8
-        # 领域编码：先注入领域种子页，让“专题/概念总览”在 topk 很小的情况下也更稳定进入候选。
+        seed_index_score = _domain_seed_index_score(query)
+        # 领域编码：先扫描领域种子页。精确事实问答不因“领域相关”硬加分，避免泛化资料挤入来源列表。
         for seed in domain_seeds[: max(1, min(max_seed_pages, 20))]:
             ranked.extend(
                 _sources_from_markdown_file(
@@ -1504,7 +1533,7 @@ def retrieve_wiki_sources(query: str, *, topk: int = 6, project_root: Path | Non
                     project_root=root,
                     query_tokens=query_tokens,
                     normalized_query=normalized_query,
-                    index_line_score=0.55,
+                    index_line_score=seed_index_score,
                     ngrams=ngrams,
                 )
             )
@@ -1637,6 +1666,13 @@ def retrieve_wiki_sources(query: str, *, topk: int = 6, project_root: Path | Non
                 s.score = float(s.score) + 0.08
 
     ranked.sort(key=lambda x: x.score, reverse=True)
+    if ranked:
+        best_score = float(ranked[0].score or 0.0)
+        if best_score >= 0.30:
+            floor = max(0.14, best_score * 0.50)
+            focused = [x for x in ranked if float(x.score or 0.0) >= floor]
+            if focused:
+                ranked = focused
     # 若存在非占位来源，则丢弃「实体页 + 定义证据不足」类片段
     non_stub = [x for x in ranked if not _is_entity_stub_source(x)]
     if non_stub:
@@ -1686,7 +1722,201 @@ def retrieve_wiki_sources(query: str, *, topk: int = 6, project_root: Path | Non
     return out
 
 
-def _compose_template_answer(query: str, sources: List[WikiSource], style_l: str, key_phrase: str) -> str:
+def _focus_terms_for_answer(query: str) -> List[str]:
+    q = re.sub(r"\s+", "", str(query or ""))
+    stop = {
+        "大熊猫",
+        "熊猫",
+        "是否",
+        "是不是",
+        "什么",
+        "怎么",
+        "如何",
+        "为何",
+        "为啥",
+        "这个",
+        "那个",
+        "一下",
+        "属于",
+    }
+    terms: List[str] = []
+    terms.extend([t for t in _tokenize(q) if t not in stop])
+    terms.extend([g for g in _cn_ngrams(q, min_len=2, max_len=4) if g not in stop])
+    out: List[str] = []
+    seen: set[str] = set()
+    for t in sorted(terms, key=len, reverse=True):
+        s = str(t or "").strip()
+        if not s or s in seen:
+            continue
+        if len(s) <= 1:
+            continue
+        seen.add(s)
+        out.append(s)
+        if len(out) >= 18:
+            break
+    return out
+
+
+def _best_markdown_section_for_answer(
+    source: WikiSource,
+    *,
+    project_root: Path | None,
+    query: str,
+    max_chars: int = 1200,
+) -> str:
+    if project_root is None:
+        return source.snippet
+    try:
+        fp = (project_root / source.path).resolve()
+        if not fp.is_file():
+            return source.snippet
+        text = _strip_yaml_frontmatter(fp.read_text(encoding="utf-8", errors="replace")[:480_000])
+    except Exception:
+        return source.snippet
+
+    lines = [ln.rstrip() for ln in text.splitlines()]
+    focus_terms = _focus_terms_for_answer(query)
+    if not focus_terms:
+        focus_terms = _focus_terms_for_answer(source.snippet)
+    best_idx = 0
+    best_score = -1
+    for i, line in enumerate(lines):
+        compact = re.sub(r"\s+", "", line)
+        if not compact:
+            continue
+        score = sum(1 for t in focus_terms if t and t in compact)
+        if line.lstrip().startswith("#"):
+            score += 1
+        if score > best_score:
+            best_score = score
+            best_idx = i
+
+    start = best_idx
+    for j in range(best_idx, max(-1, best_idx - 10), -1):
+        if lines[j].lstrip().startswith("#"):
+            start = j
+            break
+
+    level = 7
+    m = re.match(r"^(#{1,6})\s+", lines[start].lstrip())
+    if m:
+        level = len(m.group(1))
+
+    selected: List[str] = []
+    total = 0
+    for line in lines[start:]:
+        if selected:
+            hm = re.match(r"^(#{1,6})\s+", line.lstrip())
+            if hm and len(hm.group(1)) <= level:
+                break
+        selected.append(line)
+        total += len(line) + 1
+        if total >= max_chars:
+            break
+    excerpt = "\n".join(selected).strip()
+    return excerpt or source.snippet
+
+
+def _clean_answer_line(line: str) -> str:
+    s = str(line or "").strip()
+    s = re.sub(r"^#{1,6}\s*", "", s)
+    s = re.sub(r"^\s*[-*]\s*", "", s)
+    s = re.sub(r"^\*\*([^*]+)\*\*\s*[:：]?\s*", r"\1：", s)
+    s = re.sub(r"\*\*([^*]+)\*\*", r"\1", s)
+    s = re.sub(r"`([^`]+)`", r"\1", s)
+    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
+def _extract_evidence_points(excerpt: str, query: str, *, limit: int = 4) -> List[str]:
+    lines: List[str] = []
+    in_sources = False
+    for raw in str(excerpt or "").splitlines():
+        line = _clean_answer_line(raw)
+        if not line or line == "---":
+            continue
+        if line == "信息来源：":
+            in_sources = True
+            continue
+        if in_sources:
+            continue
+        if line == "辟谣：":
+            continue
+        lines.append(line)
+    focus_terms = _focus_terms_for_answer(query)
+    scored: List[Tuple[int, int, str]] = []
+    for idx, line in enumerate(lines):
+        if line.startswith("变体："):
+            continue
+        score = sum(1 for t in focus_terms if t and t in line)
+        if any(k in line for k in ("全身麻醉", "专业兽医", "无痛感", "无意识", "伦理审查", "动物福利", "偷换概念", "人工授精", "遗传多样性")):
+            score += 3
+        if line.startswith("辟谣"):
+            score += 2
+        if score > 0:
+            scored.append((score, -idx, line))
+    scored.sort(reverse=True)
+    out: List[str] = []
+    seen: set[str] = set()
+    for _score_v, _neg_idx, line in scored:
+        if line in seen:
+            continue
+        seen.add(line)
+        out.append(line)
+        if len(out) >= limit:
+            break
+    if not out:
+        out = lines[:limit]
+    return out
+
+
+def _compose_extractive_answer(
+    query: str,
+    sources: List[WikiSource],
+    *,
+    project_root: Path | None,
+    style_l: str,
+    key_phrase: str,
+) -> str:
+    primary = sources[0]
+    excerpt = _best_markdown_section_for_answer(primary, project_root=project_root, query=query)
+    evidence = _strip_yaml_frontmatter(excerpt)
+    evidence_flat = _prune_article_meta_sentences(evidence)
+    points = _extract_evidence_points(evidence, query)
+    q = str(query or "")
+
+    if "虐待" in q and any(k in evidence_flat for k in ("电刺激", "电击取精", "全身麻醉", "偷换概念")):
+        lead = (
+            "结论：按当前知识库证据，规范的“电刺激采精”不应直接等同于虐待。"
+            "判断关键在于是否由专业兽医在麻醉、低强度刺激和动物福利审查下执行；"
+            "把专业术语里的“电刺激”说成日常意义上的“电击虐待”，属于偷换概念，证据上是不成立的。"
+        )
+    elif "谣言" in evidence_flat and "辟谣" in evidence_flat:
+        lead = f"结论：当前知识库把「{q.strip() or key_phrase}」归为需要辟谣/澄清的说法，应以原始证据和权威说明为准。"
+    else:
+        lead = f"结论：基于当前检索证据，关于「{q.strip() or key_phrase}」的判断如下。"
+
+    if style_l == "teach":
+        rows = [lead, "", "证据要点："]
+        rows.extend(f"- {p}" for p in points[:4])
+        rows.append("")
+        rows.append(f"主要依据：{primary.title}。")
+        return "\n".join(rows).strip()
+
+    concise_points = "；".join(points[:2])
+    tail = f"依据：{primary.title}。"
+    return f"{lead} {concise_points}。{tail}".strip()
+
+
+def _compose_template_answer(
+    query: str,
+    sources: List[WikiSource],
+    style_l: str,
+    key_phrase: str,
+    *,
+    project_root: Path | None = None,
+) -> str:
     """无 LLM 或 LLM 失败时的拼接答案（与历史行为一致）。"""
 
     def _evidence_body(max_chars: int = 520) -> str:
@@ -1730,16 +1960,12 @@ def _compose_template_answer(query: str, sources: List[WikiSource], style_l: str
             f"1) 先看定义与边界；2) 再看典型案例；3) 最后看实务判断要点。\n"
             f"基于当前检索证据，核心结论是：{raw_snip[:96]}..."
         )
-    if style_l == "teach":
-        raw_snip = _prune_article_meta_sentences(_strip_yaml_frontmatter(sources[0].snippet))
-        return (
-            f"{query}（核心关键词：{key_phrase}）：基于当前检索证据，建议按「证据—推论—可复核点」阅读：\n"
-            f"{raw_snip[:220]}..."
-        )
-    raw_snip = _prune_article_meta_sentences(_strip_yaml_frontmatter(sources[0].snippet))
-    return (
-        f"{query}（核心关键词：{key_phrase}）：基于检索证据的简要回答："
-        f"{raw_snip[:140]}..."
+    return _compose_extractive_answer(
+        query,
+        sources,
+        project_root=project_root,
+        style_l=style_l,
+        key_phrase=key_phrase,
     )
 
 
@@ -1910,9 +2136,9 @@ def answer_wiki_query(
             llm_used = True
         except Exception as exc:
             llm_error = str(exc)
-            answer = _compose_template_answer(query, sources, style_l, key_phrase)
+            answer = _compose_template_answer(query, sources, style_l, key_phrase, project_root=root)
     else:
-        answer = _compose_template_answer(query, sources, style_l, key_phrase)
+        answer = _compose_template_answer(query, sources, style_l, key_phrase, project_root=root)
 
     meta["llm_used"] = llm_used
     if llm_error:

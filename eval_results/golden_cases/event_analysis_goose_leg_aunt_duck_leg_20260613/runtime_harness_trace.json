@@ -1,0 +1,136 @@
+{
+  "events": [
+    {
+      "ts": "2026-06-13 00:38:11.199089",
+      "event_type": "collect_plan_first_decision",
+      "details": {
+        "collab_enabled": true,
+        "decision": "reject",
+        "timeout_sec": 45,
+        "action": "edit"
+      }
+    },
+    {
+      "ts": "2026-06-13 00:38:35.262568",
+      "event_type": "collect_plan_outcome",
+      "details": {
+        "outcome": "edited_then_accept"
+      }
+    },
+    {
+      "ts": "2026-06-13 00:38:35.268686",
+      "event_type": "collect_search_words",
+      "details": {
+        "round_idx": 1,
+        "level": "broad",
+        "strict_mode": false,
+        "search_words": [
+          "鹅腿阿",
+          "鹅腿阿被举报",
+          "北京鹅腿阿",
+          "鹅腿阿食品安全",
+          "鹅腿阿无证经营",
+          "帮我分析一下",
+          "被举报的舆情事件"
+        ]
+      }
+    },
+    {
+      "ts": "2026-06-13 00:41:50.785577",
+      "event_type": "core_entity_recall_quality",
+      "details": {
+        "required": true,
+        "terms": [
+          "鹅腿阿"
+        ],
+        "total_rows": 1788,
+        "hit_rows": 1591,
+        "hit_rate": 0.889821,
+        "min_hit_rate": 0.003,
+        "min_hits": 6,
+        "term_counts": {
+          "鹅腿阿": 1591
+        },
+        "missing_terms": [],
+        "status": "passed",
+        "reason": "core_entity_recall_ok"
+      }
+    },
+    {
+      "ts": "2026-06-13 00:41:58.275167",
+      "event_type": "topic_relevance_quality",
+      "details": {
+        "coverage": 0.7143,
+        "coverage_phrase": 0.0,
+        "composite": 0.3929,
+        "overlap_count": 5,
+        "anchor_count": 7,
+        "top_keywords_count": 80,
+        "min_coverage": 0.08,
+        "overlap_terms": [
+          "北京鹅腿阿",
+          "被举报的舆情事件",
+          "鹅腿阿无证经营",
+          "鹅腿阿被举报",
+          "鹅腿阿食品安全"
+        ],
+        "phrase_hits": [],
+        "generic_top_ratio": 0.0375,
+        "generic_pollution_suspected": false,
+        "generic_top_terms": [
+          "市场",
+          "工作",
+          "社会"
+        ]
+      }
+    },
+    {
+      "ts": "2026-06-13 00:46:30.681748",
+      "event_type": "sentiment_quality",
+      "details": {
+        "skipped": false,
+        "source": "llm_scoring",
+        "total": 1788,
+        "positive_count": 128,
+        "negative_count": 913,
+        "neutral_count": 747,
+        "fallback_used": false
+      }
+    },
+    {
+      "ts": "2026-06-13 00:46:30.710606",
+      "event_type": "channel_distribution",
+      "details": {
+        "total_count": 1788,
+        "channels": [
+          {
+            "platform": "微博",
+            "count": 1461,
+            "percentage": 81.71
+          },
+          {
+            "platform": "自媒体号",
+            "count": 282,
+            "percentage": 15.77
+          },
+          {
+            "platform": "微信",
+            "count": 45,
+            "percentage": 2.52
+          }
+        ],
+        "path": "<REPO_ROOT>/sandbox/3fd25ded-c70d-43b2-9a62-976a22d80482/过程文件/channel_distribution.json"
+      }
+    },
+    {
+      "ts": "2026-06-13 00:48:20.236155",
+      "event_type": "reference_recall_quality",
+      "details": {
+        "reference_query": "帮我分析一下“鹅腿阿“被举报的舆情事件 鹅腿阿 鹅腿阿被举报 北京鹅腿阿 鹅腿阿食品安全 鹅腿阿无证经营",
+        "raw_count": 12,
+        "filtered_count": 12,
+        "dropped_count": 0
+      }
+    }
+  ]
+}

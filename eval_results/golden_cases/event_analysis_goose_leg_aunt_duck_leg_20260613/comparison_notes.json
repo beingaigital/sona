@@ -1,0 +1,39 @@
+{
+  "case_id": "event_analysis_goose_leg_aunt_duck_leg_20260613",
+  "source_report": "source workflow report before collaborative revisions",
+  "golden_report": "report.html",
+  "major_differences": [
+    {
+      "dimension": "外部材料吸收方式",
+      "source_issue": "初稿没有有效吸收微博智搜内容；中间修订版又显露“智搜摘要/用户提供”等过程表述，削弱报告权威性。",
+      "golden_pattern": "直接写事实链和判断，不说明这些信息来自智搜、用户补充或过程文件。"
+    },
+    {
+      "dimension": "关键时间线一致性",
+      "source_issue": "正文提示“关键节点应补充”，但实际 REPORT_DATA.timeline 仍只渲染旧的三条节点。",
+      "golden_pattern": "时间线数据本身包含 6月5日、6月9日、6月10日、6月11日、6月12日五个节点，图表/列表与分析结论一致。"
+    },
+    {
+      "dimension": "生命周期判断",
+      "source_issue": "初稿将事件判断为成长期或待评估，未结合官方通报后声量回落。",
+      "golden_pattern": "明确评估为衰退期，同时提示调查结论、退赔安排、北大关联主体回应可能带来二次波动。"
+    },
+    {
+      "dimension": "处置建议颗粒度",
+      "source_issue": "建议泛泛而谈，没有按责任主体拆解。",
+      "golden_pattern": "按鹅腿阿姨及家属、监管部门、高校、平台/代理、消费者/学生群体分别给出口径和动作。"
+    },
+    {
+      "dimension": "核心争议识别",
+      "source_issue": "容易停留在“鸭腿冒充鹅腿”的食材争议。",
+      "golden_pattern": "上升到“为什么十几年没有被发现”“朴素信任是否被商业叙事利用”“高校和媒体背书如何放大信任”的机制研判。"
+    }
+  ],
+  "rules_to_regress": [
+    "报告可以吸收微博智搜、人工摘要和用户协同判断，但最终正文不得显露“智搜摘要显示”“用户提供”“过程文件显示”“数据来源”等后台过程痕迹。",
+    "当分析结论说“关键节点应补充”时，渲染用 timeline JSON 必须同步补齐，harness 应检测正文关键节点和 REPORT_DATA.timeline 的一致性。",
+    "生命周期判断要结合声量趋势、官方介入、平台处置和关键主体动作，不能只沿用自动 volume_stats 的 current_phase。",
+    "处置建议应按主体拆分，避免只有平台/监管或单一笼统建议。",
+    "报告中的外部事实链应被表述为 Sona 的一体化研判，而非引用链条或工具链条。"
+  ]
+}

@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>鹅腿阿姨事件舆情分析报告（修订版） | 舆情智库深度研判</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script crossorigin="anonymous" referrerpolicy="no-referrer" src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script crossorigin="anonymous" referrerpolicy="no-referrer" src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+        :root {
+            --primary: #5d8aa8;         /* 莫兰迪蓝 */
+            --primary-strong: #4a6fa5;
+            --accent: #4ea5ff;          /* 强调蓝 */
+            --bg-grad-start: #f8fafc;
+            --bg-grad-end: #f1f5f9;
+            --card-bg: #ffffff;
+            --analysis-bg: rgba(78, 165, 255, 0.05);
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(180deg, var(--bg-grad-start) 0%, var(--bg-grad-end) 100%);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding-bottom: 60px;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 30px; }
+
+        /* --- Header Section --- */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+            color: white;
+            padding: 45px 0 60px;
+            margin-bottom: 30px;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 10px 30px rgba(74, 111, 165, 0.2);
+        }
+        .header-content { text-align: center; }
+        .event-title { font-size: 2.6rem; font-weight: 800; margin-bottom: 10px; }
+        .event-subtitle { font-size: 1.25rem; opacity: 0.9; max-width: 1000px; margin: 0 auto; }
+        .badge-group { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
+        .badge { background: rgba(255, 255, 255, 0.2); padding: 5px 15px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; }
+
+        /* --- KPI Grid --- */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: -45px; margin-bottom: 40px; }
+        .kpi-card { background: var(--card-bg); padding: 25px; border-radius: 12px; box-shadow: 0 6px 16px rgba(0,0,0,0.05); }
+        .kpi-label { font-size: 0.9rem; color: var(--text-muted); }
+        .kpi-value { font-size: 2rem; font-weight: 800; color: var(--text-main); margin-top: 5px; }
+
+        /* --- Main Sections --- */
+        section { margin-bottom: 40px; }
+        .section-title { font-size: 1.8rem; font-weight: 700; margin-bottom: 25px; padding-bottom: 10px; border-bottom: 3px solid var(--primary); display: flex; align-items: center; }
+        .card { background: var(--card-bg); border-radius: 12px; padding: 30px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+
+        /* --- Analysis Conclusion Boxes --- */
+        .analysis-summary { background: var(--analysis-bg); border-left: 5px solid var(--accent); padding: 20px 25px; border-radius: 0 8px 8px 0; margin-top: 20px; }
+        .analysis-summary h3 { font-size: 1.1rem; color: var(--primary-strong); margin-bottom: 15px; }
+        .analysis-summary ul { padding-left: 20px; }
+        .analysis-summary li { margin-bottom: 10px; font-size: 0.95rem; }
+        .highlight { background: rgba(78, 165, 255, 0.15); padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+
+        /* --- Specific Content Elements --- */
+        .chart-box { height: 420px; width: 100%; margin-top: 15px; }
+        .emotion-typical-root { margin-top: 6px; margin-bottom: 8px; }
+        .emotion-typical-title { font-size: 0.95rem; font-weight: 700; color: var(--primary-strong); margin: 10px 0 8px; }
+        .emotion-typical-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 12px;
+        }
+        .emotion-typical-card {
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 14px;
+            background: rgba(93, 138, 168, 0.06);
+            border-left: 4px solid var(--primary);
+        }
+        .emotion-typical-card h4 {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--primary-strong);
+            margin: 0 0 8px;
+        }
+        .emotion-typical-card ul { margin: 0; padding-left: 18px; font-size: 0.82rem; color: var(--text-main); line-height: 1.45; }
+        .emotion-typical-card li { margin-bottom: 6px; word-break: break-word; }
+        .emotion-typical-empty { font-size: 0.85rem; color: var(--text-muted); padding: 8px 0; }
+        .wordcloud-box { position: relative; height: 420px; width: 100%; margin-top: 15px; overflow: hidden; border-radius: 12px; background: linear-gradient(180deg, rgba(93,138,168,0.07), rgba(255,255,255,0.8)); border: 1px solid var(--border-color); }
+        .wordcloud-box .w {
+            position: absolute;
+            left: 0;
+            top: 0;
+            transform-origin: center center;
+            font-weight: 800;
+            line-height: 1;
+            white-space: nowrap;
+            user-select: none;
+            cursor: default;
+            opacity: 0;
+            transition: transform .35s ease, opacity .35s ease;
+            text-shadow: 0 2px 8px rgba(0,0,0,.06);
+        }
+        .wordcloud-box .w:hover { filter: brightness(0.92); }
+        .wordcloud-box .hint {
+            position: absolute; right: 10px; bottom: 8px; font-size: 12px; color: var(--text-muted);
+            background: rgba(255,255,255,.7); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border-color);
+        }
+        .timeline-list { list-style: none; }
+        .timeline-item { padding: 18px 0; border-bottom: 1px dashed var(--border-color); position: relative; padding-left: 25px; }
+        .timeline-item::before { content: "•"; color: var(--accent); position: absolute; left: 0; font-size: 1.8rem; top: 12px; }
+        .timeline-time { font-weight: 700; color: var(--primary-strong); margin-bottom: 5px; }
+
+        /* --- Footer --- */
+        footer { text-align: center; padding: 50px; color: var(--text-muted); border-top: 1px solid var(--border-color); font-size: 0.9rem; }
+
+        @media (max-width: 1000px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        .report-export-toolbar {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 9999;
+            display: flex;
+            gap: 8px;
+        }
+        .report-export-toolbar button {
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-main);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        .report-export-toolbar button:hover { background: #f8fafc; }
+        @media print {
+            .no-print,
+            .report-export-toolbar { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="report-export-toolbar no-print">
+<button onclick="exportReportPDF(event)" type="button">导出PDF</button>
+<button onclick="exportReportImage(event)" type="button">导出图片</button>
+</div>
+<div class="container">
+<header>
+<div class="header-content">
+<h1 class="event-title">鹅腿阿姨事件舆情分析报告</h1>
+<p class="event-subtitle">基于2026年6月5日至12日公开舆情数据与处置场景的修订版研判</p>
+<div class="badge-group">
+<span class="badge">事件类型：食品安全与消费欺诈类舆情事件</span>
+<span class="badge">核心客体：鹅腿阿姨（陈秀凤）</span>
+</div>
+</div>
+</header>
+<div class="kpi-grid">
+<div class="kpi-card"><div class="kpi-label">总样本量</div><div class="kpi-value">1788</div></div>
+<div class="kpi-card"><div class="kpi-label">影响指数</div><div class="kpi-value">68</div></div>
+<div class="kpi-card"><div class="kpi-label">整体态度</div><div class="kpi-value">负面（51.1%）</div></div>
+<div class="kpi-card"><div class="kpi-label">目前阶段</div><div class="kpi-value">衰退期</div></div>
+</div>
+<section><h2 class="section-title">事件概览</h2><div class="card"><p><strong>事件背景：</strong>2026年6月，“鹅腿阿姨”陈秀凤被曝所售“鹅腿”实为鸭腿，引发围绕消费欺诈、食品标识、朴素信任与高校背书的复合型舆情。事件链条从6月5日国贸新增送货点被消费者质疑并举报开始，6月9日团购群公告承认原材料为鸭腿，6月10日媒体实地探访和家属采访进一步确认“改用鸭腿”的事实，6月11日海淀区市场监督管理局通报正在核查涉嫌误导消费者等行为。</p><p style="margin-top:15px;"><strong>事实补充：</strong>涉事方解释鹅腿货源长期不稳定，家属称早期确曾使用鹅腿，后因冷库断货改用鸭腿；鹅腿进价约11元/只，鸭腿约4-5元/只，零售价长期维持在16元左右。争议焦点并不止于成本差异，而在于“鹅腿阿姨”这一称呼与真实原材料之间长期缺少清楚告知。</p><p style="margin-top:15px;"><strong>舆情外溢：</strong>其微信账号因违规被限制登录、北京大学等删除相关宣传推文，多名大学生表达维权起诉意向，第三方代理公开切割合作关系。舆论由“吃到的到底是什么”升级为“为什么十几年没有被发现”“朴素劳动者形象是否被当成信用担保”“高校与媒体的正面叙事是否放大了信任”。</p><div class="analysis-summary"><h3>概览研判结论</h3><ul><li>目前阶段评估为<strong>衰退期</strong>：6月10日声量达1113条峰值，6月11日监管通报介入后降至491条，6月12日进一步降至130条。监管介入、平台限制和高校删推共同推动舆情从爆发扩散转入责任确认与余波观察。</li><li>舆论核心不是“鸭腿能不能吃”，而是长期未明示造成的信任失灵。公众对“16年为何未发现”的追问，实质上是在审视情怀消费、名校滤镜、私域团购与流动摊贩监管之间的缝隙。</li></ul></div></div></section>
+<section>
+<h2 class="section-title">数据分析板块</h2>
+<div class="grid-2">
+<div class="card">
+<h3>情感倾向（正面 / 负面 / 中立）</h3>
+<div class="chart-box" id="sentimentChartCoarse"></div>
+<div class="analysis-summary">
+<h3>简要分析结论</h3>
+<ul><li>负面情绪占51.06%，正面仅7.16%，说明“勤劳摊主”与“高校烟火气”的旧叙事已经难以抵消名实不符带来的信任损伤。</li><li>中立情绪占41.78%，主要表现为信息复述、法律讨论和等待监管结论，意味着事件已进入事实核验与责任判断阶段。</li></ul>
+</div>
+</div>
+<div class="card">
+<h3>细粒度情绪（愤怒 / 焦虑 / 质疑 / 同情 / 嘲讽 / 支持 / 其他）</h3>
+<div class="chart-box" id="sentimentFineChart"></div>
+<div aria-label="各情绪典型原文摘录" class="emotion-typical-root" id="emotionTypicalExpressionsRoot"></div>
+<div class="analysis-summary">
+<h3>简要分析结论</h3>
+<ul><li>质疑情绪最高，占28.86%，集中追问“为什么长期叫鹅腿”“为什么多年无人发现”“原料、价格和利润是否透明”。</li><li>愤怒与嘲讽合计占36.58%，推动话题从个体翻车向“情怀经济”“名校滤镜”“网红摊贩合规”扩散。</li></ul>
+</div>
+</div>
+</div>
+<div class="card" style="margin-bottom: 25px;">
+<h3>关键时间线节点 (按发生时序)</h3>
+<ul class="timeline-list" id="timelineList"></ul>
+<div class="analysis-summary">
+<h3>简要分析结论</h3>
+<ul><li>关键节点应补充为：6月5日国贸新增送货点被质疑举报，6月9日团购群公告承认原材料为鸭腿，6月10日媒体探访与家属采访推动事实确认，6月11日市场监管部门通报介入核查。</li><li>从节点节奏看，6月11日官方通报、微信账号受限、北大相关推文删除后，舆情由爆发扩散转入衰退期；后续主要看调查结论、退赔安排和相关主体是否再次回应失当。</li></ul>
+</div>
+</div>
+<div class="grid-2">
+<div class="card">
+<h3>渠道占比（各平台声量分布）</h3>
+<div class="chart-box" id="channelChart"></div>
+<div class="analysis-summary">
+<h3>简要分析结论</h3>
+<ul><li>微博占81.71%，是主要舆论场；自媒体号占15.77%，负责将微博话题加工为评论文章；微信占2.52%，更多承载熟人转发和价值讨论。</li><li>处置口径应优先适配微博传播：短句回应、清晰事实、进展节点透明，避免长篇解释被截取成新的争议点。</li></ul>
+</div>
+</div>
+<div class="card">
+<h3>每日声量趋势分析</h3>
+<div class="chart-box" id="volumeChart"></div>
+<div class="analysis-summary">
+<h3>简要分析结论</h3>
+<ul><li>6月10日单日1113条，占总样本量62.25%，说明爆发高度集中；6月11日491条、6月12日130条，呈现监管介入后的快速回落。</li><li>当前不宜继续判断为成长期。更准确的判断是衰退期中的“余波观察”，主要风险来自调查结论发布和主体回应失当。</li></ul>
+</div>
+</div>
+</div>
+<div class="grid-2">
+<div class="card">
+<h3>发布地域 Top10 分析 (省级)</h3>
+<div class="chart-box" id="regionChart"></div>
+<div class="analysis-summary">
+<h3>简要分析结论</h3>
+<ul><li>广东、北京、浙江、江苏等地声量靠前，说明话题已经越出北京高校圈，成为全国网民共同参与的消费诚信议题。</li><li>北京声量高与事件发生地、监管主体、高校符号有关；广东等地活跃则反映“食材辨别”“打工人识别骗局”等跨地域梗化传播。</li></ul>
+</div>
+</div>
+<div class="card">
+<h3>核心发布者 Top10 分析</h3>
+<div class="chart-box" id="authorChart"></div>
+<div class="analysis-summary">
+<h3>简要分析结论</h3>
+<ul><li>核心发布者并未呈现单一大V垄断，Top作者发文量集中在3-4条，说明本次传播更像分布式共振，而非少数账号定向带节奏。</li><li>应重点监测高互动普通用户与媒体号的二次剪辑内容，因为它们更容易把“个案事实”改写为“系统失信”的公共叙事。</li></ul>
+</div>
+</div>
+</div>
+<div class="grid-2">
+<div class="card">
+<h3>关键词热度词云（Top200）</h3>
+<div class="wordcloud-box" id="keywordCloud"></div>
+<div class="analysis-summary">
+<h3>简要分析结论</h3>
+<ul><li>“阿姨”5334次、“学生”1131次、“消费者”788次、“信任”397次、“欺诈”492次，说明人物符号与消费者权利意识同时构成讨论主轴。</li><li>“调查”“监管部门”“介入”等词频靠前，表明公众已经将期待转向权威核查和规则补位。</li></ul>
+</div>
+</div>
+<div class="card">
+<h3>舆情核心五维分析 (雷达图)</h3>
+<div class="chart-box" id="radarChart"></div>
+<div class="analysis-summary">
+<h3>简要分析结论</h3>
+<ul><li>五维雷达图显示传播声量、负面情绪与主体辨识度较强，但治理透明度与后续处置仍是短板。</li><li>该事件的核心不是单一食品安全事故，而是“朴素人设—高校背书—私域团购—监管核查”多因素叠加后的信任失灵。</li></ul>
+</div>
+</div>
+</div>
+<div class="card">
+<h3>舆情生命周期阶段研判（声量趋势+阶段划分）</h3>
+<div class="chart-box" id="lifecycleChart"></div>
+<div class="analysis-summary">
+<h3>简要分析结论</h3>
+<ul><li>生命周期阶段修订为衰退期：6月10日峰值1113条，6月11日降至491条，6月12日降至130条，趋势上已经从情绪峰值进入责任核查阶段。</li><li>衰退期的舆情风险集中在“二次触发点”：处罚结果是否过轻、是否回避十几年未被发现的问题、消费者维权和退赔预期是否落空、北大等关联主体是否被迫卷入责任讨论。</li></ul>
+</div>
+</div>
+</section>
+<section><h2 class="section-title">理论研判与复盘总结</h2><div class="card"><h3>理论研判</h3><div class="analysis-summary" style="background:none; border-left-color:var(--primary);"><p><strong>情感信任的反噬：</strong>“鹅腿阿姨”此前依托高校学生、深夜摊点、朴素劳动者形象积累了高信任度。当事实争议出现后，公众不是简单否定一个摊贩，而是在追问：被包装成温情故事的商业行为，是否绕开了原料披露、价格透明和食品合规。</p><p><strong>名校滤镜的二次传播：</strong>北大、清华、人大等高校符号提高了事件的传播势能，也让“为何这么久没被发现”的问题带上群体反思色彩。舆论一方面调侃学生被情怀蒙蔽，另一方面也批评社会叙事过度迷信“朴素天然可信”。</p><p><strong>衰退期的治理重点：</strong>热度下降后，舆情不再需要高频喊话，而需要可核验的事实、可执行的处罚或整改、可被消费者理解的赔付路径。此时任何情绪化辩解都会延长尾部争议。</p></div></div><div class="card"><h3>事实链与责任链观察</h3><div class="analysis-summary"><h3>研判要点</h3><ul><li>事件可拆为“事实确认—成本供应解释—关键发酵节点—消费者维权后果”四条线，说明相关讨论已不再停留在猎奇，而是进入事实链和责任链梳理。</li><li>成本与供应解释只能解释“为什么换成鸭腿”，不能解释“为什么长期仍以鹅腿称呼交易”。这正是舆论不接受单纯卖惨或经营困难叙事的原因。</li><li>微信受限、北大删推和代理切割，代表关联主体正在去风险化。此类动作有助于止损，但如果没有事实说明，也会被解读为“切割而非担责”。</li></ul></div></div><div class="card"><h3>舆论引导与处置建议</h3><div class="analysis-summary"><ul><li><strong>对鹅腿阿姨及家属：</strong>回应重点应从“货源困难、成本高、没涨价”转向“未充分告知消费者”的责任承认。建议公开说明原料变化时间线、采购凭证、定价逻辑、历史宣传口径和退赔方案；不要再使用“被上班精英举报”“小本生意讨生活”等带对立意味的话术。</li><li><strong>对市场监管部门：</strong>建议分阶段通报核查进展，至少回答四个问题：是否确为鸭腿、是否存在虚假宣传或误导消费者、涉及销售周期和金额如何核定、消费者如何维权。对于“十几年为何未发现”，应说明流动摊贩、私域团购、跨区经营和标签监管的现实难点，并同步给出制度补漏方案。</li><li><strong>对北大等高校主体：</strong>维持“尽量不回应”的策略更稳妥。北大删除旧推文已经完成风险降噪，后续若被问及，可低调表述为“尊重监管调查，提醒师生理性消费、依法维权”，避免再评价阿姨个人品质，也不宜组织讲座、典型宣传或补偿式活动。</li><li><strong>对平台与团购代理：</strong>微信限制登录和第三方代理切割说明平台侧已感知交易风险。建议保全订单、群公告、转账和售后记录，为后续维权提供凭证；平台公开动作应强调消费者权益保护，而非单纯封禁。</li><li><strong>对消费者和学生群体：</strong>引导依法维权，不把愤怒扩大为对个体家庭的人身攻击。若存在订单记录，可围绕“商品名实不符”“未明示原料”“价格误导”整理证据，等待监管认定后再进入退赔或诉讼程序。</li></ul></div></div><div class="card"><h3>总结复盘</h3><p>本次事件的典型性在于，事实链已经较完整：国贸举报触发、团购群公告承认、媒体探访确认、监管部门介入、微信受限、北大删推、学生维权预期出现。它不再只是一个摊主“翻车”，而是一次围绕朴素信任、名校背书、私域交易和流动摊贩监管的系统性复盘。</p><p style="margin-top:12px;">“鹅腿断货十五年有余”“2023年后改为鸭腿”“卖了两个多月后就断货”等说法之间仍存在时间口径差异，这种差异本身会继续刺激舆论追问。处置上不能急于用单一解释收口，而应以监管核查结论统一事实基准。</p><div class="analysis-summary" style="margin-top:16px;"><h3>复盘要点</h3><ul><li>短期看，最关键的是让涉事主体停止情绪化解释，让监管部门给出分阶段、可复核的信息。</li><li>中期看，应以校园周边摊贩和私域团购为切口，补齐原料明示、备案管理、投诉响应和抽检公开。</li><li>长期看，类似舆情提醒公共传播不要轻易把个体商贩塑造成免检的道德样板；越是被赋予情怀光环，越需要透明规则兜底。</li></ul></div></div></section>
+<footer><p>舆情智库｜基于真实数据的深度研判 · 修订版生成时间：2026-06-13 13:04:42</p></footer>
+</div>
+<script>
+    /**
+     * 🚀 全量 JSON 配置对象
+     * 调用时请确保 JSON 结构完整
+     */
+    const REPORT_DATA = {"charts":{"sentiment":[{"value":128,"name":"正面","itemStyle":{"color":"#1e90ff"}},{"value":747,"name":"中立","itemStyle":{"color":"#22c55e"}},{"value":913,"name":"负面","itemStyle":{"color":"#ef4444"}}],"sentimentFine":[{"value":374,"name":"愤怒","itemStyle":{"color":"#ef4444"}},{"value":342,"name":"焦虑","itemStyle":{"color":"#f59e0b"}},{"value":516,"name":"质疑","itemStyle":{"color":"#8b5cf6"}},{"value":89,"name":"同情","itemStyle":{"color":"#ec4899"}},{"value":280,"name":"嘲讽","itemStyle":{"color":"#64748b"}},{"value":186,"name":"支持","itemStyle":{"color":"#1e90ff"}},{"value":1,"name":"其他","itemStyle":{"color":"#94a3b8"}}],"emotionTypicalExpressions":{"愤怒":["鹅腿阿姨只卖了2个月鹅腿 鹅腿阿姨 陈秀凤承认其售卖的 鹅腿 仅在前两个月使用真鹅腿 此后长达十余年一直以鸭腿冒充鹅腿销售 该事件于2026年6月9日因被国贸上班族举报而曝光","鹅腿阿姨儿子说不吃滚出去 三 价格骗局与暴利疑云当 鹅腿 的滤镜被摘下 其远超市场均价的定价和高额利润引发了更广泛的质疑 悬殊的成本与售价 据多方估算 市场上冷冻鸭腿的批发成本","鹅腿阿姨塌房 从被北大学子深夜排队追捧的 良心摊主 到被全网声讨的 鸭腿骗子 鹅腿阿姨陈秀凤的人设崩塌 只用了一则举报公告 经营十几年的 鹅腿生意 被证实一直卖的是鸭腿 这场精","鹅腿阿姨事件朝阳群众从未翻车 被清北学子追捧数年的顶流路边摊 在进驻朝阳区不到一周便因 指鸭为鹅 翻车 2026年6月9日 陈秀凤在 国贸CBD鹅腿群 发布公告 称因 被群里某"],"焦虑":["光遇陪玩 超话 想要一个小时纯连 我想和前任复合 帮我分析一下事情 年龄卡成年 情感经历多一些的 卡直的或者双 最好是女生 现取不存 取优 像那种半天说不上来一句话只会敷衍的就","僵尸鸭腿 僵尸鸭腿 指近期网红摊主 鹅腿阿姨 被曝长期用廉价鸭腿冒充鹅腿售卖 且肉质多次发绿引发食品安全质疑的事件 目前监管部门已介入调查 一 事件核心 鹅腿阿姨 以鸭充鹅遭举","鹅腿阿姨止泻药 鹅腿阿姨 陷入以鸭充鹅的诚信危机后 网上出现了她在变质肉中添加止泻药蒙脱石散的传言 但目前该说法仅限于社交平台的猜测 尚未得到官方证实 监管部门已介入调查 一","僵尸鸭腿 在北京清华 北大等高校周边经营十余年的 鹅腿阿姨 陈秀凤 2026年6月9日在团购群内发布公告 承认售卖的 鹅腿 原材料实为鸭腿 她在拓展国贸CBD市场时被一名上班族"],"质疑":["僵尸鸭腿 有观点认为 鹅腿阿姨 的走红很大程度上依赖于 清北学生排队争抢 的名校光环加持 是一场 优绩主义下名校生的狂欢 当这层滤镜被食品安全问题击碎后 名校生也被自己曾引以为","鹅腿阿姨儿子曾说用的是鹅腿 的相关内容显示 海淀区燕园街道市场监督管理所表示已接到线索 正在核实调查 将研判是否存在虚假宣传朝阳区市监局确认已收到举报 初步了解到该摊主","女子用鸭肉冒充鹅肉售卖被判二缓二 贵州安顺一女子因用鸭肉冒充鹅肉销售22万余元 被法院以生产 销售伪劣产品罪判处有期徒刑二年 缓刑二年 并处罚金12万元 此案因与近期网红 鹅腿","鹅腿阿姨称卖鸭腿截图属实 网红 鹅腿阿姨 深陷 挂鹅头卖鸭肉 的争议 红星新闻证实 阿姨家人承认在团购群公告中所述属实 即近期售卖的原材料确为鸭腿 并正配合相关部门调查 尽管阿"],"同情":["法学生吃了5年鹅腿都没怀疑阿姨 这件事之所以被大家热烈讨论 本质是理性专业思维和人情信任之间的对冲 对于法学生而言 欺诈 虚假宣传 食材不符 都是课堂上反复拆解的法律案例 面对","鹅腿阿姨曾称洗鹅腿致关节变形 洗鹅腿造成关节病变 道出了底层劳动者的艰辛 阿姨凭借手艺收获喜爱 背后却是长年累月的身体损耗 平凡岗位上的默默付出不该被忽视 也愿每一位勤恳打拼的","鹅腿阿姨事件发酵后 北大学生我当时确实不舒服 登上热搜 此前清北学子与摊主和睦相处的温情场面广受热议 后续却曝出摊主以鸭腿冒充鹅腿 部分食材存在变质情况 多名学生食用后出现肠胃","北大学生我当时确实不舒服 北大学生我当时确实不舒服 源自2026年6月爆发的 鹅腿阿姨 售假事件 大量高校学生发现自己长期购买的 鹅腿 实为鸭腿且存在发绿变质等食品安全隐患后"],"嘲讽":["网友调侃鹅腿阿姨堪比俄罗斯娜娜 曾火遍清北高校圈的 鹅腿阿姨 因在国贸遭上班族举报后承认长期用鸭腿冒充鹅腿售卖 其 鹅腿阿姨只是称呼不代表卖鹅腿 的辩解被网友类比为 俄罗斯娜娜","鹅腿阿姨事件朝阳群众从未翻车 鹅腿阿姨 陈秀凤从海淀高校圈转战国贸CBD后 因被朝阳上班族识破并举报其长期以鸭腿冒充鹅腿售卖而翻车 事件引爆了全网对 朝阳群众从未翻车 的热议与","鹅腿阿姨卖的是鸭腿 北大鹅腿阿姨塌房了 谁也没想到 风靡北京清华北大各大高校的鹅腿阿姨 一直卖的不是鹅腿 实际上是鸭腿 合着火了好几年都没吃出来 现在吃出来了 后面鹅腿阿姨称被","僵尸鸭腿丨鹅腿阿姨没读过多少书 反倒拿捏一众清北学生 靠着鹅腿人设爆火 转头拿鸭腿糊弄人 高学历学子也栽在小摊贩的套路里 泪奔 痛愤的微博视频 http t cn AXXk3C"],"支持":["鹅腿阿姨称卖鸭腿截图属实 情怀不能当做失信的挡箭牌 鹅腿阿姨靠着高校学子的信任走红 却长期用鸭腿冒充鹅腿售卖 侵犯了消费者知情权 属于虚假经营 即便口味得到认可 也不能掩盖名实","因网红 鹅腿阿姨 被曝长期以鸭腿冒充鹅腿售卖 一位广东网友手绘鸡鸭鹅腿对比图迅速爆红全网 图示从外形 尺寸 皮质 口感等方面清晰区分三者差异 并点明核心鉴别技巧 价格 鹅腿单价","法学生回应将集体起诉鹅腿阿姨 北大法学生及多名消费者因 鹅腿阿姨 长期以鸭腿冒充鹅腿销售 已发布法律分析并计划 提起集体起诉 要求退一赔三及惩罚性赔偿 目前海淀区市监局已介入调","女子用鸭肉冒充鹅肉售卖被判二缓二 以鸭充鹅获刑引热议 网红小吃不能游离于法律红线之外贵州安顺商户王某用鸭肉冒充鹅肉售卖 涉案金额超22万元 最终因生产 销售伪劣产品罪获刑并处罚"],"其他":[]},"volume":{"dates":["2026-06-05 00:00","2026-06-06 00:00","2026-06-07 00:00","2026-06-08 00:00","2026-06-09 00:00","2026-06-10 00:00","2026-06-11 00:00","2026-06-12 00:00"],"postCounts":[14,7,6,20,7,1113,491,130],"heat":[0,0,0,0,0,100,30,2]},"region":{"names":["广东","北京","浙江","江苏","山东","河南","上海","湖南","四川","福建"],"values":[212,199,103,94,92,92,81,59,55,53]},"author":{"names":["RIDEORDIE-春遇你","渝晴_ziyu","宣誓萌令","羊城晚报","哈尔滨日报","战营","陈意小可爱","宝藏匿名","旗实熠直在心里","宸熙cx_"],"values":[4,4,4,4,4,4,4,3,3,3]},"keyword":[{"name":"阿姨","value":5334,"pos":"人名"},{"name":"学生","value":1131,"pos":"名词"},{"name":"消费者","value":788,"pos":"名词"},{"name":"陈秀凤","value":652,"pos":"人名"},{"name":"售卖","value":593,"pos":"动词"},{"name":"举报","value":503,"pos":"动词"},{"name":"欺诈","value":492,"pos":"动词"},{"name":"事件","value":472,"pos":"名词"},{"name":"网友","value":423,"pos":"名词"},{"name":"相关","value":420,"pos":"动词"},{"name":"高校","value":419,"pos":"名词"},{"name":"大学生","value":417,"pos":"名词"},{"name":"北京","value":407,"pos":"地名"},{"name":"信任","value":397,"pos":"名词"},{"name":"成本","value":389,"pos":"名词"},{"name":"食材","value":357,"pos":"名词"},{"name":"调查","value":342,"pos":"动词"},{"name":"冒充","value":340,"pos":"动词"},{"name":"市场","value":340,"pos":"名词"},{"name":"学子","value":340,"pos":"名词"},{"name":"发绿","value":336,"pos":"动词"},{"name":"视频","value":331,"pos":"名词"},{"name":"承认","value":318,"pos":"动词"},{"name":"经营","value":314,"pos":"动词"},{"name":"团购","value":301,"pos":"动词"},{"name":"走红","value":300,"pos":"动词"},{"name":"诚信","value":300,"pos":"机构"},{"name":"原材料","value":285,"pos":"名词"},{"name":"发现","value":283,"pos":"动词"},{"name":"价格","value":274,"pos":"名词"},{"name":"网红","value":272,"pos":"名词"},{"name":"引发","value":269,"pos":"动词"},{"name":"翻车","value":268,"pos":"动词"},{"name":"销售","value":267,"pos":"动词"},{"name":"消费","value":267,"pos":"动词"},{"name":"记者","value":266,"pos":"名词"},{"name":"质疑","value":264,"pos":"动词"},{"name":"儿子","value":260,"pos":"名词"},{"name":"确实","value":258,"pos":"形容词"},{"name":"同学","value":256,"pos":"名词"},{"name":"商标","value":249,"pos":"名词"},{"name":"回应","value":246,"pos":"动词"},{"name":"部门","value":244,"pos":"名词"},{"name":"情怀","value":236,"pos":"名词"},{"name":"新闻","value":236,"pos":"名词"},{"name":"平台","value":224,"pos":"名词"},{"name":"配合","value":223,"pos":"动词"},{"name":"微信","value":222,"pos":"动词"},{"name":"截图","value":220,"pos":"动词"},{"name":"鸭腿","value":219,"pos":"名词"},{"name":"清华","value":210,"pos":"机构"},{"name":"摊主","value":208,"pos":"名词"},{"name":"摆摊","value":207,"pos":"动词"},{"name":"真鹅","value":206,"pos":"名词"},{"name":"食品","value":203,"pos":"名词"},{"name":"宣传","value":201,"pos":"动词"},{"name":"腌制","value":196,"pos":"动词"},{"name":"CBD","value":196,"pos":"其他"},{"name":"流量","value":196,"pos":"名词"},{"name":"烤鹅","value":188,"pos":"名词"},{"name":"朝阳","value":185,"pos":"地名"},{"name":"介入","value":183,"pos":"动词"},{"name":"显示","value":180,"pos":"动词"},{"name":"微博","value":179,"pos":"形容词"},{"name":"排队","value":178,"pos":"名词"},{"name":"顾客","value":178,"pos":"人名"},{"name":"上班族","value":176,"pos":"机构"},{"name":"发布","value":176,"pos":"动词"},{"name":"生意","value":175,"pos":"动词"},{"name":"良心","value":174,"pos":"形容词"},{"name":"商家","value":174,"pos":"名词"},{"name":"AI","value":174,"pos":"其他"},{"name":"变质","value":173,"pos":"名词"},{"name":"监管部门","value":169,"pos":"名词"},{"name":"接受","value":168,"pos":"动词"},{"name":"工作","value":168,"pos":"动词"},{"name":"绿色","value":167,"pos":"名词"},{"name":"公告","value":164,"pos":"名词"},{"name":"社会","value":164,"pos":"名词"},{"name":"媒体","value":162,"pos":"名词"},{"name":"分析","value":161,"pos":"动词"},{"name":"鹅肉","value":161,"pos":"名词"},{"name":"清北","value":156,"pos":"其他"},{"name":"不吃","value":155,"pos":"动词"},{"name":"僵尸","value":154,"pos":"名词"},{"name":"产品","value":153,"pos":"名词"},{"name":"招牌","value":153,"pos":"动词"},{"name":"后续","value":153,"pos":"动词"},{"name":"北京大学","value":152,"pos":"机构"},{"name":"烧烤","value":152,"pos":"动词"},{"name":"欺骗","value":151,"pos":"动词"},{"name":"信息","value":151,"pos":"名词"},{"name":"商品","value":148,"pos":"名词"},{"name":"核心","value":147,"pos":"名词"},{"name":"舆论","value":146,"pos":"名词"},{"name":"律师","value":146,"pos":"名词"},{"name":"虚假","value":145,"pos":"形容词"},{"name":"肉质","value":144,"pos":"名词"},{"name":"群里","value":143,"pos":"名词"},{"name":"时间","value":143,"pos":"名词"},{"name":"争议","value":142,"pos":"名词"},{"name":"售价","value":141,"pos":"名词"},{"name":"海淀","value":141,"pos":"地名"},{"name":"群众","value":139,"pos":"名词"},{"name":"用鸭","value":139,"pos":"名词"},{"name":"鸭肉","value":139,"pos":"名词"},{"name":"生活","value":138,"pos":"动词"},{"name":"涉嫌","value":138,"pos":"动词"},{"name":"食堂","value":137,"pos":"名词"},{"name":"法律","value":136,"pos":"名词"},{"name":"实为","value":136,"pos":"动词"},{"name":"网络","value":135,"pos":"名词"},{"name":"误导","value":135,"pos":"名词"},{"name":"不到","value":134,"pos":"动词"},{"name":"金额","value":133,"pos":"名词"},{"name":"烤腿","value":133,"pos":"名词"},{"name":"解释","value":130,"pos":"动词"},{"name":"广东","value":130,"pos":"地名"},{"name":"利润","value":129,"pos":"名词"},{"name":"底线","value":129,"pos":"名词"}],"channel":[{"name":"微博","value":1461},{"name":"自媒体号","value":282},{"name":"微信","value":45}],"radarValues":[10,10,5,2,10],"lifecycle":{"dates":["2026-06-05 00:00","2026-06-06 00:00","2026-06-07 00:00","2026-06-08 00:00","2026-06-09 00:00","2026-06-10 00:00","2026-06-11 00:00","2026-06-12 00:00"],"stages":["潜伏","潜伏","潜伏","潜伏","爆发","爆发","爆发","衰退"],"values":[14,7,6,20,7,1113,491,130],"boundaries":[{"xAxis":"2026-06-09 00:00","name":"潜伏→爆发"},{"xAxis":"2026-06-12 00:00","name":"爆发→衰退"}]}},"timeline":[{"time": "2026-06-05", "event": "国贸新增送货点被消费者质疑并举报，事件从高校熟人消费圈进入更严格的职场消费场景。"}, {"time": "2026-06-09", "event": "团购群公告承认所售烤腿原材料为鸭腿，并以鹅腿货源长期不稳定、称呼沿用多年等理由解释未改名。"}, {"time": "2026-06-10", "event": "媒体探访与家属采访推动事实确认，围绕“2023年后改用鸭腿”“早期只卖过短期鹅腿”“成本与售价差异”的讨论快速扩散。"}, {"time": "2026-06-11", "event": "海淀区、朝阳区市场监管部门介入核查涉嫌误导消费者等问题，舆情从情绪声讨转向等待监管认定。"}, {"time": "2026-06-12", "event": "微信账号受限、北京大学删除相关宣传推文、学生维权起诉预期升温，事件进入衰退期中的责任确认与余波观察。"}]};
+
+    const chartInstances = {};
+    const ECHARTS_THEME = {
+        colors: ['#5470C6', '#91CC75', '#FAC858', '#EE6666', '#73C0DE', '#3BA272', '#9A60B4', '#EA7CCC'],
+        text: '#2b2f36',
+        subText: '#6b7280',
+        split: 'rgba(107,114,128,0.16)',
+    };
+
+    function baseToolbox() {
+        return {
+            show: true,
+            right: 8,
+            top: 2,
+            itemSize: 14,
+            feature: { saveAsImage: { pixelRatio: 2, name: '舆情图表导出' } }
+        };
+    }
+
+    function setChartToolboxVisible(visible) {
+        Object.values(chartInstances).forEach((chart) => {
+            if (!chart || typeof chart.setOption !== 'function') {
+                return;
+            }
+            chart.setOption({ toolbox: { show: !!visible } }, { replaceMerge: ['toolbox'] });
+        });
+    }
+
+    async function exportReportImage(event) {
+        if (event) {
+            event.preventDefault();
+        }
+        setChartToolboxVisible(false);
+        try {
+            const target = document.querySelector('.container') || document.body;
+            const canvas = await html2canvas(target, {
+                backgroundColor: '#ffffff',
+                scale: 2,
+                useCORS: true,
+                logging: false,
+            });
+            const link = document.createElement('a');
+            link.download = 'report.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        } finally {
+            setChartToolboxVisible(true);
+        }
+    }
+
+    async function exportReportPDF(event) {
+        if (event) {
+            event.preventDefault();
+        }
+        setChartToolboxVisible(false);
+        try {
+            const target = document.querySelector('.container') || document.body;
+            const canvas = await html2canvas(target, {
+                backgroundColor: '#ffffff',
+                scale: 2,
+                useCORS: true,
+                logging: false,
+            });
+            const img = canvas.toDataURL('image/jpeg', 0.92);
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const imgHeight = (canvas.height * pageWidth) / canvas.width;
+            pdf.addImage(img, 'JPEG', 0, 0, pageWidth, imgHeight);
+            pdf.save('report.pdf');
+        } finally {
+            setChartToolboxVisible(true);
+        }
+    }
+
+    function axisStyle() {
+        return {
+            axisLine: { lineStyle: { color: 'rgba(43,47,54,0.28)' } },
+            axisTick: { show: false },
+            axisLabel: { color: ECHARTS_THEME.subText }
+        };
+    }
+
+    function initAll() {
+        // 1a. 情感三维饼图（正/负/中立）
+        const finePieData = (REPORT_DATA && REPORT_DATA.charts && Array.isArray(REPORT_DATA.charts.sentimentFine))
+            ? REPORT_DATA.charts.sentimentFine
+            : [];
+        chartInstances.sentimentCoarse = echarts.init(document.getElementById('sentimentChartCoarse'));
+        chartInstances.sentimentCoarse.setOption({
+            color: ECHARTS_THEME.colors,
+            animationDuration: 900,
+            tooltip: { trigger: 'item', confine: true, formatter: '{b}<br/>数量：{c}<br/>占比：{d}%' },
+            legend: { bottom: '4%', left: 'center', textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            series: [{
+                type: 'pie', radius: ['40%', '70%'],
+                itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 2 },
+                emphasis: { scale: true, scaleSize: 8, itemStyle: { shadowBlur: 18, shadowColor: 'rgba(0,0,0,0.18)' } },
+                data: REPORT_DATA.charts.sentiment
+            }]
+        });
+
+        // 1b. 细粒度情绪饼图（六字 + 其他）
+        const fineEl = document.getElementById('sentimentFineChart');
+        if (fineEl && finePieData.length) {
+            chartInstances.sentimentFine = echarts.init(fineEl);
+            chartInstances.sentimentFine.setOption({
+                color: ECHARTS_THEME.colors,
+                animationDuration: 900,
+                tooltip: { trigger: 'item', confine: true, formatter: '{b}<br/>数量：{c}<br/>占比：{d}%' },
+                legend: { type: 'scroll', bottom: '2%', left: 'center', textStyle: { color: ECHARTS_THEME.subText, fontSize: 11 } },
+                toolbox: baseToolbox(),
+                series: [{
+                    type: 'pie',
+                    radius: ['36%', '66%'],
+                    center: ['50%', '46%'],
+                    itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+                    label: { formatter: '{b}\n{d}%', fontSize: 11, color: ECHARTS_THEME.subText },
+                    emphasis: { scale: true, scaleSize: 6, itemStyle: { shadowBlur: 14, shadowColor: 'rgba(0,0,0,0.16)' } },
+                    data: finePieData
+                }]
+            });
+        } else if (fineEl) {
+            fineEl.style.display = 'none';
+        }
+
+        // 1c. 细粒度情绪典型表达（模块化卡片；优先 sentiment JSON / row_scores 摘录，每类最多 1 条）
+        (function renderEmotionTypicalExpressions() {
+            const root = document.getElementById('emotionTypicalExpressionsRoot');
+            if (!root) return;
+            const exprMap = (REPORT_DATA && REPORT_DATA.charts && REPORT_DATA.charts.emotionTypicalExpressions)
+                ? REPORT_DATA.charts.emotionTypicalExpressions
+                : {};
+            const order = ['愤怒', '焦虑', '质疑', '同情', '嘲讽', '支持', '其他'];
+            const borderColors = {
+                '愤怒': '#ef4444', '焦虑': '#f59e0b', '质疑': '#8b5cf6', '同情': '#ec4899',
+                '嘲讽': '#64748b', '支持': '#1e90ff', '其他': '#94a3b8',
+            };
+            const fineCounts = {};
+            finePieData.forEach((d) => {
+                if (d && d.name != null) fineCounts[String(d.name)] = Number(d.value) || 0;
+            });
+            const hasExpr = order.some((k) => Array.isArray(exprMap[k]) && exprMap[k].length);
+            const hasFineSlice = order.some((k) => (fineCounts[k] || 0) > 0);
+            if (!hasExpr && !hasFineSlice) {
+                root.innerHTML = '<p class="emotion-typical-empty">（暂无典型表达：目录中缺少情感分析 JSON，或样本无可用正文预览）</p>';
+                return;
+            }
+            root.innerHTML = '';
+            const title = document.createElement('div');
+            title.className = 'emotion-typical-title';
+            title.textContent = '各情绪典型表达（每类 1 条原文摘录）';
+            root.appendChild(title);
+            const grid = document.createElement('div');
+            grid.className = 'emotion-typical-grid';
+            order.forEach((em) => {
+                const items = Array.isArray(exprMap[em]) ? exprMap[em] : [];
+                const sliceN = fineCounts[em] || 0;
+                if (!items.length && sliceN <= 0) return;
+                const card = document.createElement('div');
+                card.className = 'emotion-typical-card';
+                card.style.borderLeftColor = borderColors[em] || 'var(--primary)';
+                const h = document.createElement('h4');
+                h.textContent = em;
+                card.appendChild(h);
+                const ul = document.createElement('ul');
+                const one = items.length ? items.slice(0, 1) : [];
+                if (one.length) {
+                    one.forEach((line) => {
+                        const li = document.createElement('li');
+                        li.textContent = String(line || '');
+                        ul.appendChild(li);
+                    });
+                } else {
+                    const li = document.createElement('li');
+                    li.className = 'emotion-typical-miss';
+                    li.textContent = '该情绪在统计中有占比，但暂无可读正文摘录（多为过短或无预览文本）。';
+                    ul.appendChild(li);
+                }
+                card.appendChild(ul);
+                grid.appendChild(card);
+            });
+            root.appendChild(grid);
+        })();
+
+        // 2. 渠道占比饼图（若数据缺失则隐藏）
+        const channelEl = document.getElementById('channelChart');
+        const channelData = (REPORT_DATA && REPORT_DATA.charts && Array.isArray(REPORT_DATA.charts.channel)) ? REPORT_DATA.charts.channel : [];
+        if (channelEl && channelData && channelData.length) {
+            chartInstances.channel = echarts.init(channelEl);
+            chartInstances.channel.setOption({
+                color: ECHARTS_THEME.colors,
+                animationDuration: 900,
+                tooltip: { trigger: 'item', confine: true, formatter: '{b}<br/>数量：{c}<br/>占比：{d}%' },
+                legend: { bottom: '2%', left: 'center', textStyle: { color: ECHARTS_THEME.subText } },
+                toolbox: baseToolbox(),
+                series: [{
+                    type: 'pie',
+                    radius: ['38%', '70%'],
+                    center: ['50%', '48%'],
+                    itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 2 },
+                    label: { color: ECHARTS_THEME.subText, formatter: '{b} {d}%' },
+                    emphasis: { scale: true, scaleSize: 8, itemStyle: { shadowBlur: 18, shadowColor: 'rgba(0,0,0,0.18)' } },
+                    data: channelData
+                }]
+            });
+        } else if (channelEl) {
+            // 无数据时不占空间，避免出现空白图框
+            channelEl.style.display = 'none';
+        }
+
+        // 3. 声量趋势（发文量 + 热度0-100）
+        chartInstances.volume = echarts.init(document.getElementById('volumeChart'));
+        chartInstances.volume.setOption({
+            color: ECHARTS_THEME.colors,
+            animationDuration: 1000,
+            tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+            legend: { top: '2%', left: 'center', data: ['发文量', '热度(0-100)'], textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            grid: { left: 38, right: 18, top: 52, bottom: 34, containLabel: true },
+            xAxis: { type: 'category', data: REPORT_DATA.charts.volume.dates, ...axisStyle() },
+            yAxis: [
+                { type: 'value', name: '发文量', splitLine: { lineStyle: { color: ECHARTS_THEME.split } }, ...axisStyle() },
+                { type: 'value', name: '热度', min: 0, max: 100, splitLine: { show: false }, ...axisStyle() },
+            ],
+            series: [
+                {
+                    name: '发文量',
+                    data: REPORT_DATA.charts.volume.postCounts,
+                    type: 'bar',
+                    barMaxWidth: 22,
+                    itemStyle: { borderRadius: [6, 6, 0, 0], color: 'rgba(84,112,198,0.78)' }
+                },
+                {
+                    name: '热度(0-100)',
+                    yAxisIndex: 1,
+                    data: REPORT_DATA.charts.volume.heat,
+                    type: 'line',
+                    smooth: true,
+                    symbol: 'circle',
+                    symbolSize: 6,
+                    lineStyle: { width: 2.5, color: '#EE6666' },
+                    areaStyle: { color: 'rgba(238,102,102,0.14)' }
+                }
+            ],
+            dataZoom: [{ type: 'inside' }]
+        });
+
+        // 4. 地域柱状图
+        chartInstances.region = echarts.init(document.getElementById('regionChart'));
+        chartInstances.region.setOption({
+            color: ECHARTS_THEME.colors,
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            legend: { top: '2%', left: 'center', data: ['地域声量'], textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            grid: { left: 32, right: 12, top: 52, bottom: 46, containLabel: true },
+            xAxis: { type: 'category', data: REPORT_DATA.charts.region.names, axisLabel: { rotate: 20, color: ECHARTS_THEME.subText }, ...axisStyle() },
+            yAxis: { type: 'value', splitLine: { lineStyle: { color: ECHARTS_THEME.split } }, ...axisStyle() },
+            series: [{
+                name: '地域声量', type: 'bar', data: REPORT_DATA.charts.region.values, barMaxWidth: 22,
+                itemStyle: {
+                    borderRadius: [6, 6, 0, 0],
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#73C0DE' }, { offset: 1, color: '#5470C6' }
+                    ])
+                }
+            }]
+        });
+
+        // 5. 作者柱状图 (横向)
+        chartInstances.author = echarts.init(document.getElementById('authorChart'));
+        chartInstances.author.setOption({
+            color: ECHARTS_THEME.colors,
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            legend: { top: '2%', left: 'center', data: ['作者发文量'], textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            grid: { left: '22%', right: 16, top: 52, bottom: 26 },
+            xAxis: { type: 'value', splitLine: { lineStyle: { color: ECHARTS_THEME.split } }, ...axisStyle() },
+            yAxis: { type: 'category', data: REPORT_DATA.charts.author.names.reverse(), ...axisStyle() },
+            series: [{
+                name: '作者发文量', type: 'bar', data: REPORT_DATA.charts.author.values.reverse(), barMaxWidth: 16,
+                itemStyle: { borderRadius: [0, 6, 6, 0], color: '#5470C6' }
+            }]
+        });
+
+        // 6. 关键词词云（70词优先、横竖混排、词性着色、碰撞避免）
+        const wc = document.getElementById('keywordCloud');
+        const posPalette = {
+            '名词': '#4A6FA5',
+            '动词': '#D16D5B',
+            '形容词': '#7D63A6',
+            '人名': '#2F7A4E',
+            '地名': '#2B8E9F',
+            '机构': '#8F6B3F',
+            '其他': '#6B7280',
+        };
+        const words = Array.isArray(REPORT_DATA.charts.keyword) ? REPORT_DATA.charts.keyword : [];
+        const maxV = Math.max(1, ...words.map(x => (x && x.value) ? Number(x.value) : 0));
+        const minV = Math.min(...words.map(x => (x && x.value) ? Number(x.value) : maxV), maxV);
+        wc.innerHTML = '';
+        const W = Math.max(220, wc.clientWidth);
+        const H = Math.max(220, wc.clientHeight);
+        const cx = W / 2;
+        const cy = H / 2;
+        const placed = [];
+        const sortedWords = words
+            .slice(0, 140)
+            .map(w => ({
+                name: (w && w.name) ? String(w.name) : '',
+                value: (w && w.value) ? Number(w.value) : 0,
+                pos: (w && w.pos) ? String(w.pos) : '其他',
+            }))
+            .filter(w => !!w.name)
+            .sort((a, b) => b.value - a.value)
+            .slice(0, 70);
+
+        function intersects(a, b, pad = 2) {
+            return !(
+                a.x + a.w + pad < b.x ||
+                b.x + b.w + pad < a.x ||
+                a.y + a.h + pad < b.y ||
+                b.y + b.h + pad < a.y
+            );
+        }
+
+        function mapSize(value) {
+            if (maxV <= minV) return 22;
+            const r = (value - minV) / (maxV - minV);
+            return Math.round(12 + Math.pow(Math.max(0, Math.min(1, r)), 0.72) * 28); // 12~40
+        }
+
+        sortedWords.forEach((w, idx) => {
+            const el = document.createElement('span');
+            el.className = 'w';
+            el.textContent = w.name;
+            el.title = `${w.name}：${w.value}（${w.pos || '其他'}）`;
+            el.style.fontSize = `${mapSize(w.value)}px`;
+            el.style.color = posPalette[w.pos] || posPalette['其他'];
+            // 大词优先横排，小词部分竖排，保持可读性
+            const rotate = idx < 12 ? 0 : (idx % 5 === 0 ? 90 : 0);
+            el.style.transform = `translate(-9999px, -9999px) rotate(${rotate}deg)`;
+            wc.appendChild(el);
+
+            const rect = el.getBoundingClientRect();
+            const bw = Math.max(8, rect.width);
+            const bh = Math.max(8, rect.height);
+            let ok = false;
+            let chosen = null;
+
+            // Archimedean spiral search
+            for (let t = 0; t < 9000; t++) {
+                const ang = 0.33 * t;
+                const rad = 0.52 * ang;
+                const x = cx + rad * Math.cos(ang) - bw / 2;
+                const y = cy + rad * Math.sin(ang) - bh / 2;
+                if (x < 2 || y < 2 || x + bw > W - 2 || y + bh > H - 2) continue;
+                const box = { x, y, w: bw, h: bh };
+                if (placed.every(p => !intersects(p, box, 2))) {
+                    ok = true;
+                    chosen = box;
+                    break;
+                }
+            }
+
+            // fallback: random sampling
+            if (!ok) {
+                for (let k = 0; k < 160; k++) {
+                    const x = Math.random() * Math.max(4, W - bw - 4) + 2;
+                    const y = Math.random() * Math.max(4, H - bh - 4) + 2;
+                    const box = { x, y, w: bw, h: bh };
+                    if (placed.every(p => !intersects(p, box, 2))) {
+                        ok = true;
+                        chosen = box;
+                        break;
+                    }
+                }
+            }
+
+            if (!ok || !chosen) {
+                el.remove();
+                return;
+            }
+
+            placed.push(chosen);
+            el.style.transform = `translate(${Math.round(chosen.x)}px, ${Math.round(chosen.y)}px) rotate(${rotate}deg)`;
+            el.style.opacity = '1';
+        });
+        const hint = document.createElement('div');
+        hint.className = 'hint';
+        hint.textContent = `已渲染 ${placed.length}/${sortedWords.length} 个词（颜色=词性）`;
+        wc.appendChild(hint);
+
+        // 7. 五维雷达图
+        chartInstances.radar = echarts.init(document.getElementById('radarChart'));
+        chartInstances.radar.setOption({
+            color: ECHARTS_THEME.colors,
+            legend: { top: '2%', left: 'center', data: ['五维评估'], textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            radar: {
+                indicator: [
+                    { name: '量', max: 10 }, { name: '质', max: 10 },
+                    { name: '人', max: 10 }, { name: '场', max: 10 }, { name: '效', max: 10 }
+                ],
+                splitLine: { lineStyle: { color: ECHARTS_THEME.split } },
+                axisLine: { lineStyle: { color: ECHARTS_THEME.split } },
+                name: { color: ECHARTS_THEME.subText }
+            },
+            series: [{
+                type: 'radar',
+                data: [{
+                    name: '五维评估',
+                    value: REPORT_DATA.charts.radarValues,
+                    areaStyle: { color: 'rgba(84,112,198,0.28)' },
+                    lineStyle: { width: 2, color: '#5470C6' },
+                    symbolSize: 5
+                }]
+            }]
+        });
+
+        // 8. 生命周期趋势图 + 阶段分割线
+        chartInstances.lifecycle = echarts.init(document.getElementById('lifecycleChart'));
+        const lifecycleDates = REPORT_DATA.charts.lifecycle.dates || [];
+        const lifecycleValues = REPORT_DATA.charts.lifecycle.values || [];
+        const lifecycleBoundaries = REPORT_DATA.charts.lifecycle.boundaries || [];
+        chartInstances.lifecycle.setOption({
+            color: ECHARTS_THEME.colors,
+            animationDuration: 1000,
+            tooltip: { trigger: 'axis', axisPointer: { type: 'line' } },
+            legend: { top: '2%', left: 'center', textStyle: { color: ECHARTS_THEME.subText } },
+            toolbox: baseToolbox(),
+            grid: { left: 28, right: 16, top: 52, bottom: 28, containLabel: true },
+            xAxis: { type: 'category', boundaryGap: false, data: lifecycleDates, ...axisStyle() },
+            yAxis: { type: 'value', splitLine: { lineStyle: { color: ECHARTS_THEME.split } }, ...axisStyle() },
+            dataZoom: [{ type: 'inside' }, { type: 'slider', height: 14, bottom: 4 }],
+            series: [{
+                name: '声量趋势',
+                type: 'line',
+                smooth: true,
+                symbol: 'circle',
+                symbolSize: 4,
+                lineStyle: { width: 2.2, color: '#5470C6' },
+                areaStyle: { color: 'rgba(84,112,198,0.16)' },
+                data: lifecycleValues,
+                markLine: {
+                    symbol: ['none', 'none'],
+                    label: { show: true, formatter: ({ data }) => data && data.name ? data.name : '', color: '#6b7280' },
+                    lineStyle: { type: 'dashed', color: 'rgba(107,114,128,0.6)', width: 1.2 },
+                    data: lifecycleBoundaries.map(b => ({ xAxis: b.xAxis, name: b.name })),
+                },
+            }]
+        });
+
+        // 渲染时间线
+        const tlList = document.getElementById('timelineList');
+        REPORT_DATA.timeline.forEach(item => {
+            tlList.innerHTML += `<li class="timeline-item"><div class="timeline-time">${item.time}</div><div>${item.event}</div></li>`;
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', initAll);
+    window.onresize = () => Object.values(chartInstances).forEach(c => c.resize());
+</script>
+</body>
+</html>

@@ -1006,18 +1006,47 @@ def run_session_loop(
         route_policy = route_data.get("route_policy", {}) or {}
         prefer_confirm = bool(route_policy.get("prefer_confirm", True))
         
-        # 如果检测到现有数据，询问用户是否使用
+        # ── DB 预检：优先查本地 SQLite 数据库 ──────────────────────────────
         use_existing = False
-        if use_event_workflow and data_result and data_result.has_data:
+        _db_preflight_hit = None   # 选定使用的 DbHit（export 时用）
+
+        if use_event_workflow:
+            try:
+                from workflow.db_preflight import check as _db_check, export_to_csv as _db_export
+                from pathlib import Path as _Path
+                _preflight = _db_check(event_query, project_root=_Path("."))
+                if _preflight.has_data:
+                    console.print()
+                    console.print("[bold yellow]📦 本地数据库找到相关记录（比重新抓取更快）：[/bold yellow]")
+                    for line in _preflight.summary_lines():
+                        console.print(f"   {line}")
+                    console.print()
+                    if prefer_confirm:
+                        use_existing = Confirm.ask(
+                            f"共 {_preflight.total} 条记录，是否直接使用本地数据分析？（n = 重新从网察抓取）",
+                            default=True,
+                        )
+                    else:
+                        use_existing = True
+                    if use_existing:
+                        _db_preflight_hit = _preflight.hits[0]
+                        console.print(f"[cyan]✓ 将使用本地数据：【{_db_preflight_hit.event_tag}】{_db_preflight_hit.count} 条[/cyan]")
+                    else:
+                        console.print("[cyan]好的，将重新从网察抓取数据...[/cyan]")
+            except Exception as _pf_err:
+                pass  # 预检失败不影响正常流程
+
+        # 如果没有命中本地DB，再检查旧的 sandbox CSV（原有逻辑保留作兜底）
+        if not use_existing and data_result and data_result.has_data:
             console.print()
-            console.print(f"[yellow]📊 检测到相关数据文件:[/yellow]")
+            console.print(f"[yellow]📊 检测到历史分析文件:[/yellow]")
             for i, (path, score) in enumerate(zip(data_result.data_paths[:3], data_result.relevance_scores[:3])):
                 console.print(f"   {i+1}. {path} (相关度: {score:.2f})")
             console.print()
             default_use_existing = str(route_policy.get("preference", "")).strip() != "覆盖优先"
             if prefer_confirm:
                 use_existing = Confirm.ask(
-                    "是否使用已有数据进行分析？（选 n 会重新采集数据）",
+                    "是否使用历史文件进行分析？（选 n 会重新采集数据）",
                     default=default_use_existing,
                 )
             else:
@@ -1028,7 +1057,7 @@ def run_session_loop(
             if not use_existing:
                 console.print("[cyan]好的，将重新采集数据...[/cyan]")
             else:
-                console.print("[cyan]好的，将使用现有数据进行分析[/cyan]")
+                console.print("[cyan]好的，将使用历史文件进行分析[/cyan]")
         
         # #region debug_log_H5_initial_route_decision
         _append_ndjson_log(
@@ -1078,9 +1107,17 @@ def run_session_loop(
                 # 确定是否使用现有数据（跳过数据采集）
                 existing_data_path = None
                 skip_data_collect = False
-                if data_result and data_result.has_data:
+                if use_existing and _db_preflight_hit is not None:
+                    try:
+                        _export_csv = _db_export(_db_preflight_hit, event_query)
+                        existing_data_path = str(_export_csv)
+                        skip_data_collect = True
+                        console.print(f"[dim]已导出 {_db_preflight_hit.count} 条记录到临时 CSV[/dim]")
+                    except Exception as _exp_err:
+                        console.print(f"[red]DB 导出失败，将重新抓取: {_exp_err}[/red]")
+                        use_existing = False
+                elif data_result and data_result.has_data:
                     if use_existing and data_result.data_paths:
-                        # 使用第一相关的数据文件
                         existing_data_path = data_result.data_paths[0]
                         skip_data_collect = True
                 

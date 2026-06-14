@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import json
+import re
 from pathlib import Path
 
 
@@ -112,6 +113,63 @@ def test_runtime_harness_scores_generic_keyword_pollution(tmp_path: Path) -> Non
     check = harness._score_topic_relevance()
     assert check["status"] == "warning"
     assert check["reason"] == "topic_keywords_generic_pollution"
+
+
+def test_core_entity_recall_guard_fails_when_person_missing(tmp_path: Path) -> None:
+    from workflow import event_analysis_pipeline as p
+    from workflow.runtime_harness import RuntimeHarness
+
+    csv_path = tmp_path / "sample.csv"
+    csv_path.write_text(
+        "标题,内容,平台\n"
+        "北京交通大学雄安校区工程招标,北京交通大学发布工程监理服务信息,新闻网站\n"
+        "北京交通大学物流专家观点,北京交通大学专家谈航空货运发展,新闻网站\n",
+        encoding="utf-8",
+    )
+
+    metrics = p._core_entity_recall_metrics(
+        csv_path=str(csv_path),
+        user_query="帮我分析北京交通大学校长余祖俊舆情及研判",
+        search_words=["北京交通大学", "余祖俊", "北交大校长", "北京交大"],
+    )
+
+    assert metrics["required"] is True
+    assert metrics["terms"] == ["余祖俊"]
+    assert metrics["hit_rows"] == 0
+    assert metrics["status"] == "failed"
+
+    harness = RuntimeHarness(task_id="case", process_dir=tmp_path, user_query="帮我分析北京交通大学校长余祖俊舆情及研判")
+    harness.record("core_entity_recall_quality", metrics)
+    check = harness._score_core_entity_recall()
+    assert check["status"] == "fail"
+    assert check["reason"] == "core_entity_missing_or_sparse"
+
+
+def test_evidence_guard_lock_builds_insufficient_report() -> None:
+    from tools.report_html import _build_evidence_insufficient_html, _extract_evidence_guard_lock
+
+    guard = {
+        "locked_report": True,
+        "reason": "core_entity_missing_or_sparse",
+        "report_lock_message": "核心实体在采集语料中缺失或命中过低，禁止生成常规研判报告。",
+        "search_words": ["北京交通大学", "余祖俊", "北交大校长"],
+        "core_entity_recall": {
+            "terms": ["余祖俊"],
+            "missing_terms": ["余祖俊"],
+            "term_counts": {"余祖俊": 0},
+            "total_rows": 1855,
+            "hit_rows": 0,
+            "hit_rate": 0.0,
+        },
+    }
+
+    assert _extract_evidence_guard_lock([{"filename": "evidence_guard.json", "content": guard}]) == guard
+    html = _build_evidence_insufficient_html(event_introduction="北京交通大学校长余祖俊相关舆情", guard=guard)
+    assert "舆情分析报告（证据不足锁定）" in html
+    assert "余祖俊" in html
+    assert "命中率约 <strong>0.0000%</strong>" in html
+    assert "停止套用阶段判断、情绪研判和处置建议模板" in html
+    assert "规则执行争议" not in html
 
 
 def test_count_channels_from_csv_platform_column(tmp_path: Path) -> None:
@@ -269,6 +327,58 @@ def test_golden_case_regular_train_smoking_report_charts_and_footer() -> None:
         c.get("name") == "weibo_aisearch_health" and c.get("status") == "warning"
         for c in checks
     )
+
+
+def test_golden_case_goose_leg_aunt_report_absorbs_reference_without_process_leakage() -> None:
+    case_dir = (
+        Path(__file__).resolve().parents[2]
+        / "eval_results"
+        / "golden_cases"
+        / "event_analysis_goose_leg_aunt_duck_leg_20260613"
+    )
+    report_html_path = case_dir / "report.html"
+    scorecard_path = case_dir / "runtime_harness_scorecard.json"
+    comparison_path = case_dir / "comparison_notes.json"
+
+    assert report_html_path.exists()
+    assert scorecard_path.exists()
+    assert comparison_path.exists()
+
+    html = report_html_path.read_text(encoding="utf-8")
+    assert "目前阶段</div><div class=\"kpi-value\">衰退期</div>" in html
+    assert "对鹅腿阿姨及家属" in html
+    assert "对市场监管部门" in html
+    assert "对北大等高校主体" in html
+    assert "事实链与责任链观察" in html
+
+    for forbidden in [
+        "智搜摘要显示",
+        "智搜摘要还显示",
+        "智搜聚合信息",
+        "智搜聚合出的",
+        "用户提供",
+        "过程文件",
+        "数据来源",
+        "根据用户补充",
+    ]:
+        assert forbidden not in html
+
+    timeline_match = re.search(r'"timeline":(\[.*?\])};', html)
+    assert timeline_match is not None
+    timeline = json.loads(timeline_match.group(1))
+    assert [item.get("time") for item in timeline] == [
+        "2026-06-05",
+        "2026-06-09",
+        "2026-06-10",
+        "2026-06-11",
+        "2026-06-12",
+    ]
+    assert any("国贸新增送货点" in item.get("event", "") for item in timeline)
+    assert any("团购群公告承认" in item.get("event", "") for item in timeline)
+    assert any("微信账号受限" in item.get("event", "") for item in timeline)
+
+    scorecard = json.loads(scorecard_path.read_text(encoding="utf-8"))
+    assert scorecard.get("status") == "passed"
 
 
 def test_golden_case_disney_channel_mapping_and_volume_series() -> None:

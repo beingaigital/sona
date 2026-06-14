@@ -1,0 +1,49 @@
+{
+  "databases": {
+    "hot_topics": {
+      "queries": {
+        "跨平台热点（多平台同日出现）": {
+          "sql": "SELECT fetched_date, title, platform_count, platforms, best_rank, peak_hot FROM hot_daily WHERE platform_count >= 2 ORDER BY fetched_date DESC, platform_count DESC, best_rank ASC LIMIT 100"
+        },
+        "按日期查热搜": {
+          "sql": "SELECT fetched_date, title, platform_count, platforms, best_rank FROM hot_daily WHERE fetched_date = :date ORDER BY platform_count DESC, best_rank ASC"
+        },
+        "关键词搜索热点": {
+          "sql": "SELECT fetched_date, title, platform_count, platforms, best_rank FROM hot_daily WHERE title LIKE '%' || :keyword || '%' ORDER BY fetched_date DESC, platform_count DESC LIMIT 50"
+        },
+        "按平台查热榜": {
+          "sql": "SELECT fetched_date, title, rank, hot_value, url FROM hot_snapshots WHERE platform_id = :platform_id ORDER BY fetched_date DESC, rank ASC LIMIT 100"
+        }
+      }
+    },
+    "netinsight": {
+      "queries": {
+        "专题概览（按平台情感分布）": {
+          "sql": "SELECT event_tag, platform_name, sentiment, cnt, total_comments, total_reposts, total_likes, earliest, latest FROM netinsight_summary WHERE event_tag = :event_tag ORDER BY cnt DESC"
+        },
+        "负面舆情（按互动量排序）": {
+          "sql": "SELECT event_tag, platform_name, author, title, sentiment, comments, reposts, likes, published_at, url FROM netinsight_articles WHERE event_tag = :event_tag AND sentiment = '负面' ORDER BY (comments + reposts + likes) DESC LIMIT 50"
+        },
+        "关键词搜索文章": {
+          "sql": "SELECT event_tag, platform_name, author, title, sentiment, published_at, url FROM netinsight_articles WHERE (title LIKE '%' || :keyword || '%' OR content LIKE '%' || :keyword || '%') ORDER BY published_at DESC LIMIT 50"
+        },
+        "已有专题列表": {
+          "sql": "SELECT event_tag, COUNT(*) as 文章数, MIN(published_at) as 最早, MAX(published_at) as 最晚 FROM netinsight_articles GROUP BY event_tag ORDER BY 文章数 DESC"
+        }
+      }
+    },
+    "wechat_archive": {
+      "queries": {
+        "最新文章（去重）": {
+          "sql": "SELECT account_name, title, author, summary, published_at, url FROM wechat_articles WHERE is_duplicate = 0 ORDER BY published_at DESC LIMIT 50"
+        },
+        "按账号浏览": {
+          "sql": "SELECT account_name, title, author, summary, published_at, url FROM wechat_articles WHERE is_duplicate = 0 AND account_name = :account_name ORDER BY published_at DESC LIMIT 50"
+        },
+        "关键词搜索": {
+          "sql": "SELECT account_name, title, author, summary, published_at, url FROM wechat_articles WHERE (title LIKE '%' || :keyword || '%' OR summary LIKE '%' || :keyword || '%') AND is_duplicate = 0 ORDER BY published_at DESC LIMIT 30"
+        }
+      }
+    }
+  }
+}

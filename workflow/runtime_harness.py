@@ -135,12 +135,40 @@ class RuntimeHarness:
             return {"name": "topic_relevance_quality", "status": "warning", "reason": "topic_overlap_too_sparse"}
         return {"name": "topic_relevance_quality", "status": "pass", "reason": "topic_alignment_ok"}
 
+    def _score_core_entity_recall(self) -> Dict[str, Any]:
+        events = [e for e in self.events if e.get("event_type") == "core_entity_recall_quality"]
+        if not events:
+            return {"name": "core_entity_recall_guard", "status": "pass", "reason": "not_applicable"}
+        d = events[-1].get("details", {})
+        required = bool(d.get("required", False))
+        if not required:
+            return {"name": "core_entity_recall_guard", "status": "pass", "reason": "no_core_entity_required"}
+        status = str(d.get("status", "") or "").strip().lower()
+        missing_terms = d.get("missing_terms") if isinstance(d.get("missing_terms"), list) else []
+        if status == "failed" or missing_terms:
+            return {
+                "name": "core_entity_recall_guard",
+                "status": "fail",
+                "reason": "core_entity_missing_or_sparse",
+                "details": {
+                    "terms": d.get("terms", []),
+                    "hit_rows": d.get("hit_rows", 0),
+                    "total_rows": d.get("total_rows", 0),
+                    "hit_rate": d.get("hit_rate", 0.0),
+                    "missing_terms": missing_terms,
+                },
+            }
+        if status == "warning":
+            return {"name": "core_entity_recall_guard", "status": "warning", "reason": "core_entity_recall_sparse"}
+        return {"name": "core_entity_recall_guard", "status": "pass", "reason": "core_entity_recall_ok"}
+
     def finalize(self) -> Dict[str, Any]:
         """Write trace + scorecard and return scorecard payload."""
         checks = [
             self._score_interaction_guard(),
             self._score_sentiment_health(),
             self._score_reference_recall(),
+            self._score_core_entity_recall(),
             self._score_topic_relevance(),
         ]
         failed = [c for c in checks if c.get("status") == "fail"]
@@ -157,6 +185,7 @@ class RuntimeHarness:
                 "若交互拒绝被忽略，请检查 collect_plan 分支是否存在非交互默认放行。",
                 "若情感结果单边失真，优先启用/检查 CSV 情感列 fallback 与样本覆盖率。",
                 "若参考检索跑题，收紧 query 构造并提高词项重合过滤阈值。",
+                "若核心实体召回失败，请先补采核心人名/机构/争议词，过滤目标语料后再生成研判。",
                 "若主题偏航，请提高 topic_relevance_guard 阈值并收紧 searchWords/queryTemplates（或开启事件核心词优先模式）。",
             ],
         }

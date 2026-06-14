@@ -63,3 +63,27 @@ def test_panda_graph_wiki_query_detection() -> None:
     assert is_panda_graph_wiki_query("滚滚平时吃什么？")
     assert not is_panda_graph_wiki_query("什么是舆情反转？")
 
+
+def test_panda_local_wiki_rumor_answer_is_focused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Neo4j 降级时，熊猫事实题应给出总结答案，并过滤弱相关领域种子页。"""
+    monkeypatch.setenv("SONA_WIKI_NEO4J_PRIORITY", "0")
+    monkeypatch.setenv("SONA_WIKI_USE_LLM", "0")
+    root = Path(__file__).resolve().parents[2]
+    out = answer_wiki_query(
+        "大熊猫电击取精是虐待吗",
+        topk=6,
+        style="teach",
+        project_root=root,
+    )
+    ans = str(out.get("answer", ""))
+    assert "结论：" in ans
+    assert "全身麻醉" in ans
+    assert "专业兽医" in ans
+    assert "偷换概念" in ans
+    assert "基于当前检索证据，建议按" not in ans
+
+    sources = out.get("sources") or []
+    assert sources
+    assert sources[0]["path"].endswith("大熊猫谣言与辟谣：全面知识库.md")
+    assert all("生存环境" not in s.get("path", "") for s in sources)
+    assert all("行为特点" not in s.get("path", "") for s in sources)

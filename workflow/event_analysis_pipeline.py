@@ -549,6 +549,217 @@ def _count_channels_from_csv(file_path: str) -> Dict[str, int]:
     return best
 
 
+_PERSON_TITLE_WORDS = (
+    "校长",
+    "书记",
+    "院长",
+    "主任",
+    "教授",
+    "教师",
+    "老师",
+    "局长",
+    "处长",
+    "董事长",
+    "总经理",
+    "负责人",
+    "站长",
+    "主播",
+    "演员",
+    "明星",
+    "博主",
+    "网红",
+)
+
+
+def _looks_like_org_or_generic_entity(term: str) -> bool:
+    s = str(term or "").strip()
+    if not s:
+        return True
+    bad_parts = (
+        "北京",
+        "上海",
+        "广州",
+        "深圳",
+        "中国",
+        "大学",
+        "学院",
+        "学校",
+        "中学",
+        "小学",
+        "医院",
+        "公司",
+        "集团",
+        "交大",
+        "北交",
+        "舆情",
+        "分析",
+        "报告",
+        "事件",
+        "校长",
+        "书记",
+    )
+    return any(x in s for x in bad_parts)
+
+
+def _extract_core_entity_terms(user_query: str, search_words: List[str]) -> List[str]:
+    """
+    Extract mandatory exact-match entities for person-centric topics.
+
+    This is intentionally conservative: it mainly targets explicit title+name
+    patterns and short exact search words, avoiding broad institution anchors.
+    """
+    q0 = re.sub(r"\s+", "", str(user_query or ""))
+    terms: List[str] = []
+    title_alt = "|".join(re.escape(x) for x in _PERSON_TITLE_WORDS)
+    tail_boundary = r"(?=舆情|事件|争议|问题|研判|分析|举报|通报|回应|被|的|及|和|与|，|。|、|,|\.|$)"
+    patterns = [
+        rf"(?:{title_alt})([\u4e00-\u9fff]{{2,4}}){tail_boundary}",
+        rf"([\u4e00-\u9fff]{{2,4}})(?:{title_alt})",
+    ]
+    for pat in patterns:
+        for m in re.finditer(pat, q0):
+            name = str(m.group(1) or "").strip()
+            if 2 <= len(name) <= 4 and not _looks_like_org_or_generic_entity(name):
+                terms.append(name)
+
+    for w in search_words or []:
+        s = str(w or "").strip().strip("#")
+        if not re.fullmatch(r"[\u4e00-\u9fff]{2,4}", s):
+            continue
+        if _looks_like_org_or_generic_entity(s):
+            continue
+        if s in q0:
+            terms.append(s)
+
+    out: List[str] = []
+    seen: set[str] = set()
+    for t in terms:
+        if t in seen:
+            continue
+        seen.add(t)
+        out.append(t)
+    return out[:8]
+
+
+def _core_entity_recall_metrics(
+    *,
+    csv_path: str,
+    user_query: str,
+    search_words: List[str],
+) -> Dict[str, Any]:
+    terms = _extract_core_entity_terms(user_query, search_words)
+    threshold = max(
+        0.0,
+        min(_safe_float(os.environ.get("SONA_CORE_ENTITY_MIN_HIT_RATE", "0.003"), 0.003), 1.0),
+    )
+    payload: Dict[str, Any] = {
+        "required": bool(terms),
+        "terms": terms,
+        "total_rows": 0,
+        "hit_rows": 0,
+        "hit_rate": 0.0,
+        "min_hit_rate": threshold,
+        "min_hits": 0,
+        "term_counts": {t: 0 for t in terms},
+        "missing_terms": [],
+        "status": "not_applicable",
+    }
+    if not terms:
+        return payload
+
+    p = Path(str(csv_path or "").strip())
+    if not p.exists():
+        payload["status"] = "failed"
+        payload["reason"] = "csv_missing"
+        payload["missing_terms"] = terms
+        return payload
+
+    rows: List[Dict[str, Any]] = []
+    for enc in ("utf-8-sig", "utf-8", "gb18030", "gbk"):
+        try:
+            with open(p, "r", encoding=enc, errors="strict") as f:
+                rows = list(csv.DictReader(f))
+            break
+        except Exception:
+            continue
+
+    total = len(rows)
+    term_counts: Dict[str, int] = {t: 0 for t in terms}
+    hit_rows = 0
+    for row in rows:
+        text = " ".join(str(v or "") for v in row.values())
+        row_hit = False
+        for t in terms:
+            if t and t in text:
+                term_counts[t] += 1
+                row_hit = True
+        if row_hit:
+            hit_rows += 1
+
+    min_hits = max(1, int(total * threshold + 0.999)) if total > 0 else 1
+    missing_terms = [t for t in terms if int(term_counts.get(t, 0) or 0) <= 0]
+    hit_rate = (float(hit_rows) / float(total)) if total else 0.0
+    status = "passed"
+    reason = "core_entity_recall_ok"
+    if missing_terms or hit_rows < min_hits:
+        status = "failed"
+        reason = "core_entity_missing_or_sparse"
+    elif hit_rows < max(3, min_hits):
+        status = "warning"
+        reason = "core_entity_recall_low"
+
+    payload.update(
+        {
+            "total_rows": total,
+            "hit_rows": hit_rows,
+            "hit_rate": round(hit_rate, 6),
+            "min_hits": min_hits,
+            "term_counts": term_counts,
+            "missing_terms": missing_terms,
+            "status": status,
+            "reason": reason,
+        }
+    )
+    return payload
+
+
+def _write_evidence_guard(
+    *,
+    process_dir: Path,
+    user_query: str,
+    save_path: str,
+    search_words: List[str],
+    core_entity_metrics: Dict[str, Any],
+) -> Dict[str, Any]:
+    locked = bool(core_entity_metrics.get("required")) and str(core_entity_metrics.get("status")) == "failed"
+    payload = {
+        "created_at": datetime.now().isoformat(sep=" "),
+        "user_query": user_query,
+        "save_path": save_path,
+        "search_words": search_words[:16],
+        "status": "failed" if locked else "passed",
+        "locked_report": locked,
+        "reason": (
+            "core_entity_missing_or_sparse"
+            if locked
+            else ("core_entity_recall_ok" if core_entity_metrics.get("required") else "no_core_entity_required")
+        ),
+        "core_entity_recall": core_entity_metrics,
+        "report_lock_message": (
+            "核心实体在采集语料中缺失或命中过低，禁止生成常规研判报告；请补采核心实体/争议词后重跑。"
+            if locked
+            else ""
+        ),
+    }
+    try:
+        out = process_dir / "evidence_guard.json"
+        with open(out, "w", encoding="utf-8", errors="replace") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+    return payload
+
+
 def _normalize_search_words_for_collection(words: List[str], user_query: str) -> List[str]:
     """
     采集前关键词增强：
@@ -3600,6 +3811,36 @@ def run_event_analysis_pipeline(
     dataset_summary_path = str(ds_json.get("result_file_path") or "")
     if not dataset_summary_path or not Path(dataset_summary_path).exists():
         raise ValueError("dataset_summary 未返回有效 result_file_path")
+
+    active_search_words = _to_clean_str_list(search_plan.get("searchWords"), max_items=16)
+    core_entity_metrics = _core_entity_recall_metrics(
+        csv_path=save_path,
+        user_query=user_query,
+        search_words=active_search_words,
+    )
+    evidence_guard = _write_evidence_guard(
+        process_dir=process_dir,
+        user_query=user_query,
+        save_path=save_path,
+        search_words=active_search_words,
+        core_entity_metrics=core_entity_metrics,
+    )
+    runtime_harness.record("core_entity_recall_quality", core_entity_metrics)
+    if evidence_guard.get("locked_report"):
+        _append_ndjson_log(
+            run_id="event_analysis_quality_guard",
+            hypothesis_id="H49_core_entity_recall_guard_fail",
+            location="workflow/event_analysis_pipeline.py:core_entity_recall_guard",
+            message="核心实体在采集语料中缺失或命中过低，最终报告将锁定为证据不足版",
+            data={
+                "terms": core_entity_metrics.get("terms", []),
+                "hit_rows": core_entity_metrics.get("hit_rows", 0),
+                "total_rows": core_entity_metrics.get("total_rows", 0),
+                "hit_rate": core_entity_metrics.get("hit_rate", 0.0),
+                "missing_terms": core_entity_metrics.get("missing_terms", []),
+                "save_path": save_path,
+            },
+        )
 
     # ============ 6) 统计与阶段分析 ============
     # ============ 6.1) keyword_stats（可选，失败可跳过） ============
